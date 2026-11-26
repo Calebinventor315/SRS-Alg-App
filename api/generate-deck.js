@@ -1,8 +1,10 @@
-/* Vercel Serverless Function: Generate SRS Learning Decks using Free Chinese AI Models via OpenRouter */
+/* Vercel Serverless Function: Generate SRS Learning Decks using Free Chinese & Frontier AI Models via OpenRouter */
 
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 
 const CHINESE_PREFIXES = [
+  'inclusionai/',
+  'baidu/',
   'qwen/',
   'deepseek/',
   'z-ai/',
@@ -19,6 +21,19 @@ let cachedModels = null;
 let cachedAt = 0;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
+function supportsTextOutput(model) {
+  const out = model?.architecture?.output_modalities;
+  if (Array.isArray(out) && out.length) {
+    return out.includes('text');
+  }
+  const id = String(model?.id || '').toLowerCase();
+  // Exclude audio/image-only generators like Lyria, Flux, Whisper, etc.
+  if (id.includes('lyria') || id.includes('flux') || id.includes('whisper') || id.includes('tts')) {
+    return false;
+  }
+  return true;
+}
+
 async function fetchFreeModels() {
   if (cachedModels && Date.now() - cachedAt < CACHE_TTL_MS) {
     return cachedModels;
@@ -32,6 +47,7 @@ async function fetchFreeModels() {
     const list = Array.isArray(json.data) ? json.data : [];
     const free = list.filter((m) => {
       const id = String(m.id || '');
+      if (!supportsTextOutput(m)) return false;
       const promptPrice = Number(m.pricing?.prompt ?? 1);
       const compPrice = Number(m.pricing?.completion ?? 1);
       return id.endsWith(':free') || (promptPrice === 0 && compPrice === 0);
@@ -61,27 +77,32 @@ function scoreModel(model, preferredFamily, needVision) {
   let score = 0;
 
   if (isChineseModel(id)) score += 1000;
-  if (needVision && supportsVision(model)) score += 500;
+  if (needVision && supportsVision(model)) score += 600;
 
   if (preferredFamily && preferredFamily !== 'auto') {
-    if (preferredFamily === 'qwen' && id.startsWith('qwen/')) score += 400;
-    if (preferredFamily === 'deepseek' && id.startsWith('deepseek/')) score += 400;
-    if (preferredFamily === 'glm' && (id.startsWith('z-ai/') || id.startsWith('thudm/'))) score += 400;
+    if (preferredFamily === 'qwen' && id.startsWith('qwen/')) score += 450;
+    if (preferredFamily === 'deepseek' && id.startsWith('deepseek/')) score += 450;
+    if (preferredFamily === 'glm' && (id.startsWith('z-ai/') || id.startsWith('thudm/'))) score += 450;
+    if (preferredFamily === 'chinese' && isChineseModel(id)) score += 450;
   } else {
-    // Default priority: Qwen3 / DeepSeek / GLM / Kimi
-    if (id.startsWith('qwen/')) score += 260;
-    else if (id.startsWith('deepseek/')) score += 250;
-    else if (id.startsWith('z-ai/') || id.startsWith('thudm/')) score += 220;
-    else if (id.startsWith('moonshotai/')) score += 200;
+    // Default priority: top Chinese free models first, then strong open frontier fallbacks
+    if (id.startsWith('qwen/')) score += 300;
+    else if (id.startsWith('deepseek/')) score += 290;
+    else if (id.startsWith('inclusionai/')) score += 280; // Ant Group Ling (Chinese)
+    else if (id.startsWith('baidu/')) score += 270; // Baidu ERNIE (Chinese)
+    else if (id.startsWith('z-ai/') || id.startsWith('thudm/')) score += 260;
+    else if (id.startsWith('moonshotai/')) score += 250;
+    else if (id.startsWith('google/gemma')) score += 180;
+    else if (id.startsWith('nvidia/nemotron')) score += 170;
   }
 
-  // Prefer newer/larger models
-  if (id.includes('qwen3') || id.includes('r1') || id.includes('v3')) score += 80;
-  if (id.includes('235b') || id.includes('72b') || id.includes('32b') || id.includes('70b')) score += 60;
-  if (id.includes('coder')) score -= 40; // Prefer general/language models for study decks
+  // Prefer instruction / flash / flagship models; slightly deprioritize tiny or coder-only models
+  if (id.includes('1.7b') || id.includes('1b') || id.includes('3b')) score -= 120;
+  if (id.includes('coder')) score -= 60;
+  if (id.includes('ultra') || id.includes('31b') || id.includes('flash') || id.includes('v3')) score += 50;
 
   const ctx = Number(model.context_length || 0);
-  score += Math.min(50, Math.floor(ctx / 8000));
+  score += Math.min(40, Math.floor(ctx / 16000));
   return score;
 }
 
@@ -90,17 +111,13 @@ async function pickCandidateModels(preferredFamily, needVision) {
   let pool = free.filter((m) => m.id && m.id !== 'openrouter/free');
 
   if (needVision) {
-    const visionChinese = pool.filter((m) => isChineseModel(m.id) && supportsVision(m));
-    const visionAny = pool.filter((m) => supportsVision(m));
-    pool = visionChinese.length ? visionChinese : visionAny;
-  } else {
-    const chinesePool = pool.filter((m) => isChineseModel(m.id));
-    if (chinesePool.length) pool = chinesePool;
+    const visionPool = pool.filter((m) => supportsVision(m));
+    if (visionPool.length) pool = visionPool;
   }
 
   pool.sort((a, b) => scoreModel(b, preferredFamily, needVision) - scoreModel(a, preferredFamily, needVision));
 
-  const picks = pool.slice(0, 3).map((m) => m.id);
+  const picks = pool.slice(0, 5).map((m) => m.id);
   picks.push('openrouter/free');
   return [...new Set(picks)];
 }
@@ -156,21 +173,16 @@ LANGUAGE-SPECIFIC QUALITY RULES:
   - "speechText" MUST be the Hanzi.
 - For other languages (Spanish, French, German, Japanese, etc.):
   - Include accurate accent marks / scripts and set "speechText" to the target language word/phrase.
-- For general subjects (Biology, History, Math, etc.):
-  - "front" = concise term/question, "back" = concise answer/definition, "meaning" = brief extra memory hint if helpful.
-- Group cards into 2–5 clean sections when there are 10+ cards, or 1 section if small.
-- Extract ALL relevant vocabulary/items from uploaded materials without inventing fake facts. If the user only gave a topic (no files), create 15–25 well-structured, practical cards unless they asked for a specific number.`;
+- Keep each card concise so large decks (like 50–100 cards) fit cleanly in one valid JSON response without truncation.
+- Group cards into 2–5 clean sections when there are 10+ cards, or 1 section if small.`;
 }
 
 function extractJsonObject(rawText) {
   let cleaned = String(rawText || '').trim();
-  // Strip <think>...</think> blocks from reasoning models (DeepSeek R1, Qwen3)
   cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-  // Strip markdown code fences if present
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenceMatch) cleaned = fenceMatch[1].trim();
 
-  // Extract outermost JSON object
   const firstBrace = cleaned.indexOf('{');
   const lastBrace = cleaned.lastIndexOf('}');
   if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
@@ -181,7 +193,6 @@ function extractJsonObject(rawText) {
 }
 
 export default async function handler(req, res) {
-  // CORS / health check
   if (req.method === 'GET') {
     return res.status(200).json({
       ok: true,
@@ -257,6 +268,8 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           model: modelId,
           temperature: 0.3,
+          max_tokens: 10000,
+          reasoning: { effort: 'low' },
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: images.length > 0 ? userParts : textPayload.trim() }
@@ -267,22 +280,22 @@ export default async function handler(req, res) {
       const json = await response.json().catch(() => ({}));
       if (!response.ok) {
         lastError = json?.error?.message || `Provider error (${response.status})`;
-        // If auth failed (401/403), don't retry other models
         if (response.status === 401 || response.status === 403) {
           return res.status(response.status).json({ error: lastError });
         }
         continue;
       }
 
-      const content = json?.choices?.[0]?.message?.content;
+      const msg = json?.choices?.[0]?.message;
+      const content = typeof msg?.content === 'string' ? msg.content.trim() : '';
       if (!content) {
-        lastError = 'Model returned an empty response.';
+        lastError = `${modelId} returned an empty response.`;
         continue;
       }
 
       const deck = extractJsonObject(content);
       if (!deck || !Array.isArray(deck.cards) || !deck.cards.length) {
-        lastError = 'Model returned JSON without cards.';
+        lastError = `${modelId} returned JSON without cards.`;
         continue;
       }
 
