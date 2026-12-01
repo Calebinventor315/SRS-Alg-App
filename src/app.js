@@ -11,13 +11,6 @@ import { checkSpellingAnswer } from './pinyin.js';
 import { ACCENT_PALETTES, insertCharAtCursor } from './accents.js';
 import { exportDeckZip, importDeckFile } from './deckPackage.js';
 import { deleteDeckAudio } from './audioStore.js';
-import { extractUploadFile } from './fileExtractor.js';
-import {
-  checkServerAiStatus,
-  generateAiDeck,
-  getSavedOpenRouterKey,
-  saveOpenRouterKey
-} from './aiDeck.js';
 import {
   isMediaRecorderSupported,
   isSpeechRecognitionSupported,
@@ -61,10 +54,6 @@ let speakingResult = null; // null | { status, score, heard, target, isCorrect, 
 // Deck builder state
 let editingDeckId = null;
 
-// AI Deck Maker state
-let aiAttachments = []; // Array<{ id, name, kind, text, images }>
-let aiGeneratedDeck = null;
-
 // Undo stacks keyed by `${deckId}::${sectionId}::${direction}`
 const undoStacks = {};
 
@@ -95,42 +84,11 @@ const btnOfflineMode = document.getElementById('btn-offline-mode');
 const homeSyncBadge = document.getElementById('home-sync-badge');
 const homeUserEmail = document.getElementById('home-user-email');
 const btnHomeAuth = document.getElementById('btn-home-auth');
-const btnOpenAi = document.getElementById('btn-open-ai');
 const btnOpenBuilder = document.getElementById('btn-open-builder');
 const btnImportDeck = document.getElementById('btn-import-deck');
 const importFileInput = document.getElementById('import-file-input');
 const homeToast = document.getElementById('home-toast');
 const deckGrid = document.getElementById('deck-grid');
-
-// DOM — AI Deck Maker Modal
-const aiModal = document.getElementById('ai-modal');
-const btnCloseAi = document.getElementById('btn-close-ai');
-const btnCancelAi = document.getElementById('btn-cancel-ai');
-const aiForm = document.getElementById('ai-form');
-const aiDropzone = document.getElementById('ai-dropzone');
-const aiFileInput = document.getElementById('ai-file-input');
-const aiFileList = document.getElementById('ai-file-list');
-const aiPrompt = document.getElementById('ai-prompt');
-const aiLanguage = document.getElementById('ai-language');
-const aiModelFamily = document.getElementById('ai-model-family');
-const aiOptFlashcard = document.getElementById('ai-opt-flashcard');
-const aiOptSpelling = document.getElementById('ai-opt-spelling');
-const aiOptSpeaking = document.getElementById('ai-opt-speaking');
-const aiOptReverse = document.getElementById('ai-opt-reverse');
-const aiServerStatus = document.getElementById('ai-server-status');
-const aiKeyDetails = document.getElementById('ai-key-details');
-const aiOpenRouterKey = document.getElementById('ai-openrouter-key');
-const aiError = document.getElementById('ai-error');
-const aiProgress = document.getElementById('ai-progress');
-const aiPreview = document.getElementById('ai-preview');
-const aiPreviewTitle = document.getElementById('ai-preview-title');
-const aiPreviewMeta = document.getElementById('ai-preview-meta');
-const aiPreviewModel = document.getElementById('ai-preview-model');
-const aiPreviewCards = document.getElementById('ai-preview-cards');
-const btnAiExport = document.getElementById('btn-ai-export');
-const btnAiEdit = document.getElementById('btn-ai-edit');
-const btnAiSaveStudy = document.getElementById('btn-ai-save-study');
-const btnAiGenerate = document.getElementById('btn-ai-generate');
 
 // DOM — Study Topbar
 const btnBackHome = document.getElementById('btn-back-home');
@@ -1835,10 +1793,6 @@ flashcardEl.addEventListener('touchend', () => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
-  if (!aiModal.classList.contains('hidden')) {
-    if (e.key === 'Escape') closeAiModal();
-    return;
-  }
   if (!builderModal.classList.contains('hidden')) {
     if (e.key === 'Escape') closeDeckBuilder();
     return;
@@ -1919,32 +1873,37 @@ window.addEventListener('beforeunload', () => {
 /* ==================== BOOTSTRAP ==================== */
 
 async function init() {
-  renderAuthForm();
+  try {
+    renderAuthForm();
 
-  if (isSupabaseConfigured && supabase) {
-    const {
-      data: { session }
-    } = await supabase.auth.getSession();
+    if (isSupabaseConfigured && supabase) {
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
 
-    supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'SIGNED_OUT') {
-        currentUser = null;
-        if (!offlineMode) {
-          setSyncStatus('offline');
-          showView('auth');
+      supabase.auth.onAuthStateChange((event, nextSession) => {
+        if (event === 'SIGNED_OUT') {
+          currentUser = null;
+          if (!offlineMode) {
+            setSyncStatus('offline');
+            showView('auth');
+          }
+        } else if (event === 'TOKEN_REFRESHED' && nextSession?.user) {
+          currentUser = nextSession.user;
         }
-      } else if (event === 'TOKEN_REFRESHED' && nextSession?.user) {
-        currentUser = nextSession.user;
+      });
+
+      if (session && session.user) {
+        await handleAuthenticatedUser(session.user);
+        return;
       }
-    });
-
-    if (session && session.user) {
-      await handleAuthenticatedUser(session.user);
-      return;
     }
-  }
 
-  showView('auth');
+    showView('auth');
+  } catch (err) {
+    console.error('Failed to initialize app:', err);
+    showView('auth');
+  }
 }
 
 init();
