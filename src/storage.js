@@ -1,32 +1,9 @@
 /* Local Persistence Layer (v5: Unified Multi-Deck, Sections, Custom Decks) */
-import { BUILTIN_DECKS, CHINESE_UNIT_4_DECK, getAllDecks, getSectionCards, normalizeDeck } from './decks.js';
-import { createDeckCards } from './srs.js';
+import { getAllDecks, normalizeDeck } from './decks.js';
 
 const LEGACY_KEY_V3 = 'chinese_srs_state_v3';
 const LEGACY_PREFIX_V4 = 'chinese_srs_state_v4_';
 const STORAGE_PREFIX_V5 = 'srs_learning_state_v5_';
-const CHINESE_DECK_STORAGE_KEY = 'srs_learning_chinese_deck_v1';
-
-export function ensureChineseDeckInLocalStorage() {
-  try {
-    if (!localStorage.getItem(CHINESE_DECK_STORAGE_KEY)) {
-      localStorage.setItem(CHINESE_DECK_STORAGE_KEY, JSON.stringify(CHINESE_UNIT_4_DECK));
-    }
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-export function loadChineseDeckFromLocalStorage() {
-  try {
-    ensureChineseDeckInLocalStorage();
-    const raw = localStorage.getItem(CHINESE_DECK_STORAGE_KEY);
-    if (raw) return normalizeDeck(JSON.parse(raw));
-  } catch {
-    // Fallback to preset
-  }
-  return normalizeDeck(CHINESE_UNIT_4_DECK);
-}
 
 function storageKeyFor(userId) {
   return STORAGE_PREFIX_V5 + (userId || 'local');
