@@ -269,8 +269,13 @@ export function getSectionCards(deck, sectionId) {
 
 export function getAllDecks(userData) {
   const result = {};
+  const deletedBuiltIns = new Set(
+    Array.isArray(userData?.deletedBuiltInDecks) ? userData.deletedBuiltInDecks : []
+  );
   Object.keys(BUILTIN_DECKS).forEach((id) => {
-    result[id] = BUILTIN_DECKS[id];
+    if (!deletedBuiltIns.has(id)) {
+      result[id] = BUILTIN_DECKS[id];
+    }
   });
   if (userData && userData.customDecks) {
     Object.keys(userData.customDecks).forEach((id) => {

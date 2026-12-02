@@ -48,6 +48,7 @@ export function buildFreshData() {
     multiplier: 2.0,
     graduateEvery: 3,
     hintsEnabled: true,
+    deletedBuiltInDecks: [],
     customDecks: {},
     progress
   };
@@ -112,7 +113,10 @@ export function normalizeState(raw) {
     });
   }
 
-  const allDecks = getAllDecks({ customDecks });
+  const deletedBuiltInDecks = Array.isArray(raw.deletedBuiltInDecks)
+    ? raw.deletedBuiltInDecks.filter((id) => typeof id === 'string')
+    : [];
+  const allDecks = getAllDecks({ customDecks, deletedBuiltInDecks });
   let activeDeckId = raw.activeDeckId;
   const activeSections = { ...(raw.activeSections || {}) };
 
@@ -121,7 +125,7 @@ export function normalizeState(raw) {
     activeDeckId = 'chinese-unit-4';
   }
   if (!allDecks[activeDeckId]) {
-    activeDeckId = 'chinese-unit-4';
+    activeDeckId = Object.keys(allDecks)[0] || '';
   }
 
   const direction = raw.direction === 'reverse' ? 'reverse' : 'forward';
@@ -143,6 +147,7 @@ export function normalizeState(raw) {
     multiplier,
     graduateEvery,
     hintsEnabled,
+    deletedBuiltInDecks,
     customDecks,
     progress
   };

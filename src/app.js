@@ -125,6 +125,7 @@ const deckSelect = document.getElementById('deck-select');
 const sectionSelect = document.getElementById('section-select');
 const btnResetDeck = document.getElementById('btn-reset-deck');
 const btnRestoreDeck = document.getElementById('btn-restore-deck');
+const btnStudyDeckSettings = document.getElementById('btn-study-deck-settings');
 const btnToggleHints = document.getElementById('btn-toggle-hints');
 const btnStudyReverse = document.getElementById('btn-study-reverse');
 const btnModeFlashcard = document.getElementById('btn-mode-flashcard');
@@ -216,6 +217,41 @@ const timelinePopupFrontSub = document.getElementById('timeline-popup-front-sub'
 const timelinePopupBackMain = document.getElementById('timeline-popup-back-main');
 const timelinePopupBackSub = document.getElementById('timeline-popup-back-sub');
 const timelinePopupBackExtra = document.getElementById('timeline-popup-back-extra');
+
+// DOM — Whole Deck Settings Modal
+const deckSettingsModal = document.getElementById('deck-settings-modal');
+const dsModalTitle = document.getElementById('ds-modal-title');
+const btnCloseDs = document.getElementById('btn-close-ds');
+const dsForm = document.getElementById('ds-form');
+const dsTitle = document.getElementById('ds-title');
+const dsSubtitle = document.getElementById('ds-subtitle');
+const dsOptFlashcard = document.getElementById('ds-opt-flashcard');
+const dsOptSpelling = document.getElementById('ds-opt-spelling');
+const dsOptSpeaking = document.getElementById('ds-opt-speaking');
+const dsOptReverse = document.getElementById('ds-opt-reverse');
+const dsFrontLabel = document.getElementById('ds-front-label');
+const dsBackLabel = document.getElementById('ds-back-label');
+const dsLangField = document.getElementById('ds-lang-field');
+const dsLanguage = document.getElementById('ds-language');
+const dsToneField = document.getElementById('ds-tone-field');
+const dsAccentSet = document.getElementById('ds-accent-set');
+const dsGraduateEvery = document.getElementById('ds-graduate-every');
+const dsError = document.getElementById('ds-error');
+const btnDsEditCards = document.getElementById('btn-ds-edit-cards');
+const btnDsDuplicate = document.getElementById('btn-ds-duplicate');
+const btnDsExport = document.getElementById('btn-ds-export');
+const btnDsResetProgress = document.getElementById('btn-ds-reset-progress');
+const btnDsDeleteDeck = document.getElementById('btn-ds-delete-deck');
+const dsConfirmReset = document.getElementById('ds-confirm-reset');
+const dsConfirmResetName = document.getElementById('ds-confirm-reset-name');
+const btnDsCancelReset = document.getElementById('btn-ds-cancel-reset');
+const btnDsConfirmReset = document.getElementById('btn-ds-confirm-reset');
+const dsConfirmDelete = document.getElementById('ds-confirm-delete');
+const dsConfirmDeleteName = document.getElementById('ds-confirm-delete-name');
+const btnDsCancelDelete = document.getElementById('btn-ds-cancel-delete');
+const btnDsConfirmDelete = document.getElementById('btn-ds-confirm-delete');
+
+let settingsDeckId = null;
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -403,6 +439,15 @@ function renderHome() {
   const deckIds = Object.keys(decksMap);
   const grad = Math.max(1, Number(userData.graduateEvery) || 3);
 
+  if (!deckIds.length) {
+    deckGrid.innerHTML = `
+      <div class="empty-decks-box">
+        <p>No decks yet. Click <strong>+ Create Deck</strong> or <strong>Import .srsl</strong> to get started.</p>
+      </div>
+    `;
+    return;
+  }
+
   deckGrid.innerHTML = deckIds
     .map((id) => {
       const deck = decksMap[id];
@@ -473,13 +518,7 @@ function renderHome() {
           <div class="deck-card-footer">
             <span class="deck-next-preview">Up next: <strong>${escapeHtml(previewText)}</strong></span>
             <div class="deck-card-actions" data-stop-card-click>
-              <button type="button" class="btn btn-ghost btn-xs" data-export-deck="${escapeHtml(id)}" title="Export as .srsl">Export</button>
-              ${
-                !deck.builtIn
-                  ? `<button type="button" class="btn btn-ghost btn-xs" data-edit-deck="${escapeHtml(id)}">Edit</button>
-                     <button type="button" class="btn btn-ghost btn-xs btn-danger-text" data-delete-deck="${escapeHtml(id)}">Delete</button>`
-                  : ''
-              }
+              <button type="button" class="btn btn-ghost btn-xs" data-deck-settings="${escapeHtml(id)}" title="Deck Settings">⚙ Settings</button>
             </div>
           </div>
         </article>
@@ -515,50 +554,11 @@ function renderHome() {
     });
   });
 
-  // Export deck as .srsl
-  deckGrid.querySelectorAll('[data-export-deck]').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const deck = getDecksMap()[btn.dataset.exportDeck];
-      if (!deck) return;
-      try {
-        await exportDeckZip(deck);
-        showHomeToast(`Exported "${deck.title}" as ${deck.id}.srsl`);
-      } catch (err) {
-        showHomeToast(err?.message || 'Failed to export deck.', true);
-      }
-    });
-  });
-
-  // Edit custom deck → opens full-page Deck Editor
-  deckGrid.querySelectorAll('[data-edit-deck]').forEach((btn) => {
+  // Open Deck Settings modal for any deck
+  deckGrid.querySelectorAll('[data-deck-settings]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const deck = getDecksMap()[btn.dataset.editDeck];
-      if (deck && !deck.builtIn) openFullPageEditor(deck, false);
-    });
-  });
-
-  // Delete custom deck
-  deckGrid.querySelectorAll('[data-delete-deck]').forEach((btn) => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const id = btn.dataset.deleteDeck;
-      const deck = getDecksMap()[id];
-      if (!deck || deck.builtIn) return;
-      if (!confirm(`Delete "${deck.title}" and its saved progress?`)) return;
-
-      delete userData.customDecks[id];
-      Object.keys(userData.progress || {}).forEach((k) => {
-        if (k.startsWith(`${id}::`)) delete userData.progress[k];
-      });
-      await deleteDeckAudio(id);
-      if (userData.activeDeckId === id) {
-        userData.activeDeckId = 'chinese-unit-4';
-      }
-      persist();
-      renderHome();
-      showHomeToast(`Deleted "${deck.title}".`);
+      openDeckSettings(btn.dataset.deckSettings);
     });
   });
 }
@@ -1931,6 +1931,10 @@ flashcardEl.addEventListener('touchend', () => {
 
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
+  if (!deckSettingsModal.classList.contains('hidden')) {
+    if (e.key === 'Escape') closeDeckSettings();
+    return;
+  }
   if (!timelinePopup.classList.contains('hidden')) {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -2012,6 +2016,226 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     undo();
   }
+});
+
+/* ==================== WHOLE DECK SETTINGS MODAL ==================== */
+
+function updateDsConditionalFields() {
+  const needsLang = dsOptSpelling.checked || dsOptSpeaking.checked;
+  dsLangField.classList.toggle('hidden', !needsLang);
+  dsToneField.classList.toggle('hidden', !dsOptSpelling.checked);
+}
+
+function hideDsConfirmations() {
+  dsConfirmReset.classList.add('hidden');
+  dsConfirmDelete.classList.add('hidden');
+}
+
+function openDeckSettings(deckId) {
+  const deck = getDecksMap()[deckId];
+  if (!deck) return;
+  settingsDeckId = deck.id;
+  dsModalTitle.textContent = deck.title;
+  dsTitle.value = deck.title || '';
+  dsSubtitle.value = deck.subtitle || '';
+  dsOptFlashcard.checked = deck.enabledModes.flashcard !== false;
+  dsOptSpelling.checked = deck.enabledModes.spelling !== false;
+  dsOptSpeaking.checked = deck.enabledModes.speaking !== false;
+  dsOptReverse.checked = deck.enabledModes.reverse !== false;
+  dsFrontLabel.value = deck.frontLabel || 'Front';
+  dsBackLabel.value = deck.backLabel || 'Back';
+  dsLanguage.value = deck.language || 'en-US';
+  dsAccentSet.value = deck.accentSet || 'none';
+  dsGraduateEvery.value = String(userData.graduateEvery || 3);
+  dsError.textContent = '';
+  dsConfirmResetName.textContent = `"${deck.title}"`;
+  dsConfirmDeleteName.textContent = `"${deck.title}"`;
+  hideDsConfirmations();
+  updateDsConditionalFields();
+  deckSettingsModal.classList.remove('hidden');
+}
+
+function closeDeckSettings() {
+  deckSettingsModal.classList.add('hidden');
+  hideDsConfirmations();
+  settingsDeckId = null;
+}
+
+dsOptSpelling.addEventListener('change', updateDsConditionalFields);
+dsOptSpeaking.addEventListener('change', updateDsConditionalFields);
+btnCloseDs.addEventListener('click', closeDeckSettings);
+deckSettingsModal.addEventListener('click', (e) => {
+  if (e.target === deckSettingsModal) closeDeckSettings();
+});
+
+btnStudyDeckSettings.addEventListener('click', () => {
+  const deck = getActiveDeck();
+  if (deck) openDeckSettings(deck.id);
+});
+
+dsForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!settingsDeckId) return;
+  const deck = getDecksMap()[settingsDeckId];
+  if (!deck) return;
+  dsError.textContent = '';
+
+  const title = dsTitle.value.trim();
+  if (!title) {
+    dsError.textContent = 'Deck name cannot be empty.';
+    return;
+  }
+
+  const enabledModes = {
+    flashcard: dsOptFlashcard.checked,
+    spelling: dsOptSpelling.checked,
+    speaking: dsOptSpeaking.checked,
+    reverse: dsOptReverse.checked
+  };
+  if (!enabledModes.flashcard && !enabledModes.spelling && !enabledModes.speaking) {
+    dsError.textContent = 'Enable at least one study mode (Flashcards, Spelling, or Speaking).';
+    return;
+  }
+
+  const needsLang = enabledModes.spelling || enabledModes.speaking;
+  const updatedRaw = {
+    ...deck,
+    id: deck.id,
+    title,
+    subtitle: dsSubtitle.value.trim(),
+    frontLabel: dsFrontLabel.value.trim() || 'Front',
+    backLabel: dsBackLabel.value.trim() || 'Back',
+    language: needsLang ? dsLanguage.value : deck.language || 'en-US',
+    accentSet: enabledModes.spelling ? dsAccentSet.value : 'none',
+    enabledModes,
+    builtIn: false
+  };
+
+  userData.graduateEvery = Math.min(10, Math.max(1, Math.round(Number(dsGraduateEvery.value) || 3)));
+  if (!userData.customDecks) userData.customDecks = {};
+  userData.customDecks[deck.id] = normalizeDeck(updatedRaw);
+  persist();
+  closeDeckSettings();
+
+  if (currentView === 'study') {
+    populateStudyDropdowns();
+    renderAccentBar();
+    renderStudy();
+  } else {
+    renderHome();
+    showHomeToast(`Updated settings for "${title}".`);
+  }
+});
+
+btnDsEditCards.addEventListener('click', () => {
+  if (!settingsDeckId) return;
+  const deck = getDecksMap()[settingsDeckId];
+  if (!deck) return;
+  closeDeckSettings();
+  openFullPageEditor(deck, false);
+});
+
+btnDsDuplicate.addEventListener('click', () => {
+  if (!settingsDeckId) return;
+  const deck = getDecksMap()[settingsDeckId];
+  if (!deck) return;
+  const copyId = `${slugify(deck.title)}-copy-${Date.now().toString(36)}`;
+  const copyDeck = normalizeDeck({
+    ...deck,
+    id: copyId,
+    title: `${deck.title} (Copy)`,
+    builtIn: false,
+    cards: deck.cards.map((c) => ({ ...c }))
+  });
+  if (!userData.customDecks) userData.customDecks = {};
+  userData.customDecks[copyDeck.id] = copyDeck;
+  setActiveSectionId(copyDeck.id, 'all');
+  persist();
+  closeDeckSettings();
+  if (currentView === 'study') {
+    populateStudyDropdowns();
+  } else {
+    renderHome();
+    showHomeToast(`Duplicated "${deck.title}" as "${copyDeck.title}".`);
+  }
+});
+
+btnDsExport.addEventListener('click', async () => {
+  if (!settingsDeckId) return;
+  const deck = getDecksMap()[settingsDeckId];
+  if (!deck) return;
+  try {
+    await exportDeckZip(deck);
+    if (currentView === 'home') showHomeToast(`Exported "${deck.title}" as ${deck.id}.srsl`);
+  } catch (err) {
+    dsError.textContent = err?.message || 'Failed to export deck.';
+  }
+});
+
+// Danger Zone: Reset All Progress (with inline confirmation)
+btnDsResetProgress.addEventListener('click', () => {
+  dsConfirmDelete.classList.add('hidden');
+  dsConfirmReset.classList.remove('hidden');
+});
+btnDsCancelReset.addEventListener('click', () => {
+  dsConfirmReset.classList.add('hidden');
+});
+btnDsConfirmReset.addEventListener('click', () => {
+  if (!settingsDeckId) return;
+  const id = settingsDeckId;
+  const deck = getDecksMap()[id];
+  Object.keys(userData.progress || {}).forEach((k) => {
+    if (k.startsWith(`${id}::`)) delete userData.progress[k];
+  });
+  clearResetSnapshot();
+  resetCardTransientState();
+  persist();
+  closeDeckSettings();
+  if (currentView === 'study') {
+    renderStudy();
+  } else {
+    renderHome();
+    if (deck) showHomeToast(`Reset all progress for "${deck.title}".`);
+  }
+});
+
+// Danger Zone: Delete Deck (with inline confirmation, works for ANY deck)
+btnDsDeleteDeck.addEventListener('click', () => {
+  dsConfirmReset.classList.add('hidden');
+  dsConfirmDelete.classList.remove('hidden');
+});
+btnDsCancelDelete.addEventListener('click', () => {
+  dsConfirmDelete.classList.add('hidden');
+});
+btnDsConfirmDelete.addEventListener('click', async () => {
+  if (!settingsDeckId) return;
+  const id = settingsDeckId;
+  const deck = getDecksMap()[id];
+  const title = deck ? deck.title : id;
+
+  if (userData.customDecks && userData.customDecks[id]) {
+    delete userData.customDecks[id];
+  }
+  if (!Array.isArray(userData.deletedBuiltInDecks)) {
+    userData.deletedBuiltInDecks = [];
+  }
+  if (!userData.deletedBuiltInDecks.includes(id)) {
+    userData.deletedBuiltInDecks.push(id);
+  }
+  Object.keys(userData.progress || {}).forEach((k) => {
+    if (k.startsWith(`${id}::`)) delete userData.progress[k];
+  });
+  await deleteDeckAudio(id);
+
+  const remainingIds = Object.keys(getDecksMap());
+  if (userData.activeDeckId === id) {
+    userData.activeDeckId = remainingIds[0] || '';
+  }
+
+  persist();
+  closeDeckSettings();
+  showView('home');
+  showHomeToast(`Deleted "${title}".`);
 });
 
 /* ==================== BOOTSTRAP ==================== */

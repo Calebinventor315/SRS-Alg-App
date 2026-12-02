@@ -111,7 +111,7 @@ html, body {
 
 /* Main App Layout */
 .app-shell {
-  max-width: 980px;
+  max-width: 1220px;
   margin: 0 auto;
   padding: 18px 16px 36px;
   display: flex;
@@ -254,8 +254,8 @@ html, body {
 /* Workspace Grid */
 .workspace {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 16px;
+  grid-template-columns: 2.1fr 1fr;
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -272,8 +272,8 @@ html, body {
 
 .flashcard {
   width: 100%;
-  min-height: 240px;
-  perspective: 1000px;
+  min-height: 400px;
+  perspective: 1200px;
   cursor: pointer;
   user-select: none;
   touch-action: pan-y;
@@ -284,7 +284,7 @@ html, body {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 240px;
+  min-height: 400px;
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   transform-style: preserve-3d;
 }
@@ -299,7 +299,7 @@ html, body {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border-radius: var(--radius-lg);
-  padding: 28px 20px;
+  padding: 40px 32px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -319,21 +319,21 @@ html, body {
 }
 
 .card-pinyin {
-  font-size: clamp(32px, 6vw, 46px);
+  font-size: clamp(46px, 7.5vw, 72px);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .card-hanzi {
-  font-size: clamp(38px, 7vw, 56px);
+  font-size: clamp(56px, 8.5vw, 88px);
   font-weight: 600;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 
 .card-english {
-  font-size: 18px;
+  font-size: 25px;
   color: #dcd6cb;
-  max-width: 340px;
+  max-width: 540px;
   line-height: 1.4;
 }
 
@@ -2423,11 +2423,11 @@ input[type="range"]::-moz-range-thumb {
 
 .timeline-popup-box {
   width: 100%;
-  max-width: 360px;
+  max-width: 560px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 14px;
+  padding: 18px;
   box-shadow: 0 18px 48px rgba(28, 26, 23, 0.24);
 }
 
@@ -2464,8 +2464,8 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .timeline-popup-card {
-  perspective: 900px;
-  height: 200px;
+  perspective: 1100px;
+  height: 320px;
   cursor: pointer;
 }
 
@@ -2509,14 +2509,14 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .timeline-popup-main {
-  font-size: 28px;
+  font-size: 44px;
   font-weight: 600;
   line-height: 1.25;
   word-break: break-word;
 }
 
 .timeline-popup-sub {
-  font-size: 15px;
+  font-size: 21px;
   opacity: 0.85;
 }
 
@@ -2546,4 +2546,121 @@ input[type="range"]::-moz-range-thumb {
   .wizard-option-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ==================== WHOLE DECK SETTINGS MODAL ==================== */
+.ds-modal-card {
+  max-width: 600px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-scroll-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-right: 2px;
+}
+
+.ds-inline-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.ds-save-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ds-section {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.ds-action-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ds-danger-zone {
+  background: #fdf6f5;
+  border: 1px solid var(--wrong-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.ds-danger-title {
+  color: var(--wrong-ink);
+}
+
+.ds-danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-danger-solid {
+  background: #b9382f;
+  color: #ffffff;
+  border: 1px solid #b9382f;
+}
+
+.btn-danger-solid:hover {
+  background: #962b23;
+}
+
+.ds-confirm-box {
+  background: #ffffff;
+  border: 1.5px solid #b9382f;
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-confirm-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.ds-confirm-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.empty-decks-box {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 15px;
 }

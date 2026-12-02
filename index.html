@@ -117,6 +117,7 @@
         <select id="section-select" aria-label="Select section" class="deck-select hidden"></select>
         <button type="button" id="btn-reset-deck" class="btn btn-ghost">Reset</button>
         <button type="button" id="btn-restore-deck" class="btn btn-restore hidden">Restore</button>
+        <button type="button" id="btn-study-deck-settings" class="btn btn-ghost" title="Deck Settings">⚙ Deck Settings</button>
       </div>
       <div class="topbar-right">
         <button
@@ -505,6 +506,133 @@
       <div class="modal-footer">
         <button type="button" id="btn-cancel-card-format" class="btn btn-ghost">Cancel</button>
         <button type="button" id="btn-apply-card-format" class="btn btn-primary">Apply Cards</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Whole Deck Settings Modal -->
+  <div id="deck-settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ds-modal-title">
+    <div class="modal-card ds-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="wizard-step-badge">Deck Settings</span>
+          <h2 id="ds-modal-title" class="modal-title">Deck Settings</h2>
+        </div>
+        <button type="button" id="btn-close-ds" class="btn btn-ghost">✕</button>
+      </div>
+
+      <div class="ds-scroll-body">
+        <form id="ds-form" class="builder-form">
+          <div class="builder-grid-2">
+            <div class="field">
+              <label for="ds-title">Deck Name</label>
+              <input id="ds-title" type="text" required />
+            </div>
+            <div class="field">
+              <label for="ds-subtitle">Description (optional)</label>
+              <input id="ds-subtitle" type="text" placeholder="Short description" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Study Options</label>
+            <div class="checkbox-row">
+              <label class="check-pill"><input id="ds-opt-flashcard" type="checkbox" /> Flashcards</label>
+              <label class="check-pill"><input id="ds-opt-spelling" type="checkbox" /> Spelling</label>
+              <label class="check-pill"><input id="ds-opt-speaking" type="checkbox" /> Speaking</label>
+              <label class="check-pill"><input id="ds-opt-reverse" type="checkbox" /> Reverse</label>
+            </div>
+          </div>
+
+          <div class="builder-grid-2">
+            <div class="field">
+              <label for="ds-front-label">Front Label</label>
+              <input id="ds-front-label" type="text" />
+            </div>
+            <div class="field">
+              <label for="ds-back-label">Back Label</label>
+              <input id="ds-back-label" type="text" />
+            </div>
+          </div>
+
+          <div class="builder-grid-2">
+            <div id="ds-lang-field" class="field">
+              <label for="ds-language">Language (Voice &amp; Speech)</label>
+              <select id="ds-language" class="deck-select">
+                <option value="zh-CN">Chinese (zh-CN)</option>
+                <option value="es-ES">Spanish (es-ES)</option>
+                <option value="fr-FR">French (fr-FR)</option>
+                <option value="de-DE">German (de-DE)</option>
+                <option value="ja-JP">Japanese (ja-JP)</option>
+                <option value="ko-KR">Korean (ko-KR)</option>
+                <option value="pt-BR">Portuguese (pt-BR)</option>
+                <option value="it-IT">Italian (it-IT)</option>
+                <option value="en-US">English (en-US)</option>
+              </select>
+            </div>
+            <div id="ds-tone-field" class="field">
+              <label for="ds-accent-set">Tones / Accent Keyboard</label>
+              <select id="ds-accent-set" class="deck-select">
+                <option value="pinyin">Pinyin Tones (ā á ǎ à …)</option>
+                <option value="spanish">Spanish (á é í ó ú ñ ¿ ¡)</option>
+                <option value="french">French (à â ç é è ê …)</option>
+                <option value="german">German (ä ö ü ß)</option>
+                <option value="portuguese">Portuguese / Italian</option>
+                <option value="european">All European Accents</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ds-inline-setting">
+            <label for="ds-graduate-every">Leave working set every</label>
+            <div class="graduate-input-wrap">
+              <input id="ds-graduate-every" type="number" min="1" max="10" step="1" value="3" />
+              <span class="graduate-suffix">right answers</span>
+            </div>
+          </div>
+
+          <div id="ds-error" class="auth-error"></div>
+
+          <div class="ds-save-row">
+            <button type="submit" id="btn-ds-save" class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+
+        <div class="ds-section">
+          <div class="ds-section-title">Deck Actions</div>
+          <div class="ds-action-grid">
+            <button type="button" id="btn-ds-edit-cards" class="btn btn-ghost">✎ Edit Cards</button>
+            <button type="button" id="btn-ds-duplicate" class="btn btn-ghost">⧉ Duplicate Deck</button>
+            <button type="button" id="btn-ds-export" class="btn btn-ghost">↓ Export .srsl</button>
+          </div>
+        </div>
+
+        <div class="ds-section ds-danger-zone">
+          <div class="ds-section-title ds-danger-title">Danger Zone</div>
+          <div class="ds-danger-actions">
+            <button type="button" id="btn-ds-reset-progress" class="btn btn-ghost btn-danger-text">Reset All Progress</button>
+            <button type="button" id="btn-ds-delete-deck" class="btn btn-danger-solid">Delete Deck</button>
+          </div>
+
+          <!-- Inline Reset Confirmation -->
+          <div id="ds-confirm-reset" class="ds-confirm-box hidden">
+            <p class="ds-confirm-text">Are you sure? This will reset all saved progress across every section of <strong id="ds-confirm-reset-name"></strong>.</p>
+            <div class="ds-confirm-btns">
+              <button type="button" id="btn-ds-cancel-reset" class="btn btn-ghost btn-xs">Cancel</button>
+              <button type="button" id="btn-ds-confirm-reset" class="btn btn-danger-solid btn-xs">Yes, Reset Progress</button>
+            </div>
+          </div>
+
+          <!-- Inline Delete Confirmation -->
+          <div id="ds-confirm-delete" class="ds-confirm-box hidden">
+            <p class="ds-confirm-text">Permanently delete <strong id="ds-confirm-delete-name"></strong> and all of its progress? This cannot be undone.</p>
+            <div class="ds-confirm-btns">
+              <button type="button" id="btn-ds-cancel-delete" class="btn btn-ghost btn-xs">Cancel</button>
+              <button type="button" id="btn-ds-confirm-delete" class="btn btn-danger-solid btn-xs">Yes, Delete Deck</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
