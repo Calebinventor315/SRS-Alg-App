@@ -22,7 +22,9 @@ import {
 } from './speech.js';
 import {
   buildFreshData,
+  ensureChineseDeckInLocalStorage,
   ensureTrack,
+  loadChineseDeckFromLocalStorage,
   loadLocal,
   saveLocal,
   trackKey
@@ -66,6 +68,7 @@ const studyView = document.getElementById('study-view');
 // DOM — Home
 const btnOpenBuilder = document.getElementById('btn-open-builder');
 const btnImportDeck = document.getElementById('btn-import-deck');
+const btnLoadChinese = document.getElementById('btn-load-chinese');
 const importFileInput = document.getElementById('import-file-input');
 const homeToast = document.getElementById('home-toast');
 const deckGrid = document.getElementById('deck-grid');
@@ -441,6 +444,8 @@ function renderHome() {
   const deckIds = Object.keys(decksMap);
   const grad = Math.max(1, Number(userData.graduateEvery) || 3);
 
+  btnLoadChinese.classList.toggle('hidden', Boolean(decksMap['chinese-unit-4']));
+
   if (!deckIds.length) {
     deckGrid.innerHTML = `
       <div class="empty-decks-box">
@@ -577,6 +582,16 @@ function openDeck(deckId) {
 }
 
 /* ==================== IMPORT .ZIP / .JSON DECK ==================== */
+
+btnLoadChinese.addEventListener('click', () => {
+  const deck = loadChineseDeckFromLocalStorage();
+  if (!userData.customDecks) userData.customDecks = {};
+  userData.customDecks[deck.id] = deck;
+  setActiveSectionId(deck.id, 'all');
+  persist();
+  renderHome();
+  showHomeToast(`Loaded "${deck.title}" (${deck.cards.length} cards) from local storage.`);
+});
 
 btnImportDeck.addEventListener('click', () => {
   importFileInput.value = '';
@@ -2336,6 +2351,7 @@ btnDsConfirmDelete.addEventListener('click', async () => {
 /* ==================== BOOTSTRAP ==================== */
 
 function init() {
+  ensureChineseDeckInLocalStorage();
   userData = loadLocal(null);
   showView('home');
 }

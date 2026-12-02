@@ -96,34 +96,34 @@ const UNIT_4_CARDS = [...SET_1, ...SET_2, ...SET_3, ...SET_4, ...MEASURE_GRAMMAR
   })
 );
 
-export const BUILTIN_DECKS = {
-  'chinese-unit-4': {
-    id: 'chinese-unit-4',
-    title: 'Chinese — Unit 4',
-    subtitle: 'Family, People, Measure Words & Dialogue Phrases',
-    language: 'zh-CN',
-    frontLabel: 'Pinyin',
-    backLabel: 'Hanzi',
-    accentSet: 'pinyin',
-    builtIn: true,
-    enabledModes: {
-      flashcard: true,
-      spelling: true,
-      speaking: true,
-      reverse: true
-    },
-    sections: [
-      { id: 'all', label: 'All Cards' },
-      { id: 'set1', label: 'Set 1 · Immediate Family' },
-      { id: 'set2', label: 'Set 2 · Extended Family' },
-      { id: 'set3', label: 'Set 3 · Marriage & Children' },
-      { id: 'set4', label: 'Set 4 · People & Friends' },
-      { id: 'measure', label: 'Measure Words & Grammar' },
-      { id: 'phrases', label: 'Glossed & Dialogue Phrases' }
-    ],
-    cards: UNIT_4_CARDS
-  }
+export const CHINESE_UNIT_4_DECK = {
+  id: 'chinese-unit-4',
+  title: 'Chinese — Unit 4',
+  subtitle: 'Family, People, Measure Words & Dialogue Phrases',
+  language: 'zh-CN',
+  frontLabel: 'Pinyin',
+  backLabel: 'Hanzi',
+  accentSet: 'pinyin',
+  builtIn: false,
+  enabledModes: {
+    flashcard: true,
+    spelling: true,
+    speaking: true,
+    reverse: true
+  },
+  sections: [
+    { id: 'all', label: 'All Cards' },
+    { id: 'set1', label: 'Set 1 · Immediate Family' },
+    { id: 'set2', label: 'Set 2 · Extended Family' },
+    { id: 'set3', label: 'Set 3 · Marriage & Children' },
+    { id: 'set4', label: 'Set 4 · People & Friends' },
+    { id: 'measure', label: 'Measure Words & Grammar' },
+    { id: 'phrases', label: 'Glossed & Dialogue Phrases' }
+  ],
+  cards: UNIT_4_CARDS
 };
+
+export const BUILTIN_DECKS = {};
 
 export function inferAccentSet(language) {
   const lang = String(language || '').toLowerCase();
