@@ -1,5 +1,6 @@
 /* Local Persistence Layer (v5: Unified Multi-Deck, Sections, Custom Decks) */
-import { getAllDecks, normalizeDeck } from './decks.js';
+import { getAllDecks, getSectionCards, normalizeDeck } from './decks.js';
+import { createDeckCards } from './srs.js';
 
 const LEGACY_KEY_V3 = 'chinese_srs_state_v3';
 const LEGACY_PREFIX_V4 = 'chinese_srs_state_v4_';
