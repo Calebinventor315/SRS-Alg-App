@@ -299,12 +299,14 @@ html, body {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border-radius: var(--radius-lg);
-  padding: 40px 32px;
+  padding: 52px 32px 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   text-align: center;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .card-front {
@@ -322,19 +324,32 @@ html, body {
   font-size: clamp(46px, 7.5vw, 72px);
   font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .card-hanzi {
   font-size: clamp(56px, 8.5vw, 88px);
   font-weight: 600;
+  line-height: 1.2;
   margin-bottom: 14px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .card-english {
   font-size: 25px;
   color: #dcd6cb;
-  max-width: 540px;
+  max-width: 100%;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 /* Swipe visual feedback */
@@ -969,16 +984,23 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .card-sub-front {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--ink-muted);
-  max-width: 340px;
+  max-width: 100%;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .card-extra {
-  font-size: 15px;
+  font-size: 16px;
   color: #b8b2a6;
   margin-top: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 /* ==================== Spelling Mode ==================== */
@@ -2663,4 +2685,99 @@ input[type="range"]::-moz-range-thumb {
   text-align: center;
   color: var(--ink-muted);
   font-size: 15px;
+}
+
+/* Edit Mode Timeline Slot Delete Button */
+.slot-clickable {
+  position: relative;
+}
+
+.slot-delete-btn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--wrong-border);
+  background: var(--wrong-bg);
+  color: var(--wrong-ink);
+  font-size: 10px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.9;
+}
+
+.slot-delete-btn:hover {
+  background: #b9382f;
+  color: #ffffff;
+  border-color: #b9382f;
+  opacity: 1;
+}
+
+/* Wrap & auto-shrink long questions/answers so text never leaves cards */
+.spelling-prompt-main,
+.spelling-prompt-sub,
+.speaking-prompt-main,
+.speaking-prompt-reading,
+.speaking-prompt-meaning,
+.timeline-popup-main,
+.timeline-popup-sub,
+.timeline-popup-extra {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.timeline-popup-face {
+  overflow-y: auto;
+  overflow-x: hidden;
+  justify-content: safe center;
+}
+
+.card-pinyin.text-len-md,
+.card-hanzi.text-len-md,
+.spelling-prompt-main.text-len-md,
+.speaking-prompt-main.text-len-md,
+.timeline-popup-main.text-len-md {
+  font-size: clamp(28px, 4.5vw, 42px);
+}
+
+.card-pinyin.text-len-lg,
+.card-hanzi.text-len-lg,
+.spelling-prompt-main.text-len-lg,
+.speaking-prompt-main.text-len-lg,
+.timeline-popup-main.text-len-lg {
+  font-size: clamp(20px, 3vw, 28px);
+  line-height: 1.35;
+}
+
+.card-pinyin.text-len-xl,
+.card-hanzi.text-len-xl,
+.spelling-prompt-main.text-len-xl,
+.speaking-prompt-main.text-len-xl,
+.timeline-popup-main.text-len-xl {
+  font-size: clamp(16px, 2.2vw, 21px);
+  line-height: 1.4;
+}
+
+.card-english.text-len-lg,
+.card-sub-front.text-len-lg,
+.spelling-prompt-sub.text-len-lg,
+.speaking-prompt-meaning.text-len-lg,
+.timeline-popup-sub.text-len-lg {
+  font-size: 16px;
+}
+
+.card-english.text-len-xl,
+.card-sub-front.text-len-xl,
+.spelling-prompt-sub.text-len-xl,
+.speaking-prompt-meaning.text-len-xl,
+.timeline-popup-sub.text-len-xl {
+  font-size: 14px;
 }

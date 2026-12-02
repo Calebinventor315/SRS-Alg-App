@@ -76,6 +76,7 @@ const btnEditorBack = document.getElementById('btn-editor-back');
 const editorDeckTitle = document.getElementById('editor-deck-title');
 const editorDeckMeta = document.getElementById('editor-deck-meta');
 const btnEditorSettings = document.getElementById('btn-editor-settings');
+const btnEditorDeleteAll = document.getElementById('btn-editor-delete-all');
 const btnEditorAddCard = document.getElementById('btn-editor-add-card');
 const btnEditorAddBottom = document.getElementById('btn-editor-add-bottom');
 const btnEditorSave = document.getElementById('btn-editor-save');
@@ -140,6 +141,7 @@ const studyCardPosNum = document.getElementById('study-card-pos-num');
 const studyCardPosTotal = document.getElementById('study-card-pos-total');
 const editGraduateEvery = document.getElementById('edit-graduate-every');
 const btnStudyOpenNewCard = document.getElementById('btn-study-open-new-card');
+const btnStudyDeleteCard = document.getElementById('btn-study-delete-card');
 const studyNewCardForm = document.getElementById('study-new-card-form');
 const newCardFront = document.getElementById('new-card-front');
 const newCardBack = document.getElementById('new-card-back');
@@ -878,6 +880,15 @@ function openFullPageEditor(deckConfig, isNew) {
 
 btnEditorBack.addEventListener('click', () => showView('home'));
 btnEditorSettings.addEventListener('click', () => openCreateWizard(true));
+btnEditorDeleteAll.addEventListener('click', () => {
+  const hasContent = Array.from(editorCardRows.children).some(
+    (row) => row.querySelector('.row-front').value.trim() || row.querySelector('.row-back').value.trim()
+  );
+  if (hasContent && !confirm('Delete all cards in this deck?')) return;
+  editorCardRows.innerHTML = '';
+  const row = insertEditorCardRow({});
+  row.querySelector('.row-front')?.focus();
+});
 btnEditorAddCard.addEventListener('click', () => {
   const row = insertEditorCardRow({});
   row.querySelector('.row-front')?.focus();
@@ -1131,6 +1142,14 @@ function applyEditableState(el, field) {
   }
 }
 
+function applyTextLengthClass(el, text) {
+  const len = String(text ?? '').trim().length;
+  el.classList.remove('text-len-md', 'text-len-lg', 'text-len-xl');
+  if (len > 90) el.classList.add('text-len-xl');
+  else if (len > 45) el.classList.add('text-len-lg');
+  else if (len > 18) el.classList.add('text-len-md');
+}
+
 function bindLiveEditableElement(el) {
   el.addEventListener('click', (e) => {
     if (studyEditMode && el.dataset.editField) {
@@ -1144,6 +1163,7 @@ function bindLiveEditableElement(el) {
     if (!current) return;
     const field = el.dataset.editField;
     const val = el.textContent;
+    applyTextLengthClass(el, val);
     syncCardEditToCustomDeck(current, field, val);
     current[field] = val;
     if (field === 'back' || field === 'front') {
@@ -1238,6 +1258,12 @@ function renderStudy() {
         backExtraEl.textContent = current.meaning;
         backExtraEl.classList.toggle('hidden', !current.meaning && !studyEditMode);
 
+        applyTextLengthClass(frontMainEl, current.back);
+        applyTextLengthClass(frontSubEl, current.meaning);
+        applyTextLengthClass(backMainEl, current.front);
+        applyTextLengthClass(backSubEl, current.back);
+        applyTextLengthClass(backExtraEl, current.meaning);
+
         applyEditableState(frontMainEl, 'back');
         applyEditableState(frontSubEl, 'meaning');
         applyEditableState(backMainEl, 'front');
@@ -1254,6 +1280,10 @@ function renderStudy() {
         backSubEl.textContent = current.meaning;
         backExtraEl.textContent = '';
         backExtraEl.classList.add('hidden');
+
+        applyTextLengthClass(frontMainEl, current.front);
+        applyTextLengthClass(backMainEl, current.back);
+        applyTextLengthClass(backSubEl, current.meaning);
 
         applyEditableState(frontMainEl, 'front');
         applyEditableState(frontSubEl, '');
@@ -1272,7 +1302,9 @@ function renderStudy() {
       if (isReverse) {
         spellingPromptMain.textContent = current.back;
         spellingPromptMain.className = 'spelling-prompt-main is-hanzi';
+        applyTextLengthClass(spellingPromptMain, current.back);
         spellingPromptSub.textContent = current.meaning;
+        applyTextLengthClass(spellingPromptSub, current.meaning);
         spellingPromptSub.classList.toggle(
           'hidden',
           (!hintsOn && !spellingResult && !studyEditMode) || (!current.meaning && !studyEditMode)
@@ -1283,9 +1315,11 @@ function renderStudy() {
       } else {
         spellingPromptMain.textContent = current.front;
         spellingPromptMain.className = 'spelling-prompt-main is-pinyin';
+        applyTextLengthClass(spellingPromptMain, current.front);
         btnSpellingHint.classList.toggle('hidden', !hintsOn || !current.meaning || Boolean(spellingResult));
         btnSpellingHint.textContent = spellingHintVisible ? 'Hide hint' : 'Show hint';
         spellingPromptSub.textContent = current.meaning;
+        applyTextLengthClass(spellingPromptSub, current.meaning);
         spellingPromptSub.classList.toggle(
           'hidden',
           (!current.meaning && !studyEditMode) || (!studyEditMode && !spellingResult && (!hintsOn || !spellingHintVisible))
@@ -1339,6 +1373,9 @@ function renderStudy() {
       speakingPromptFront.textContent = current.front !== current.back ? current.front : '';
       speakingPromptMeaning.textContent = current.meaning || '';
       speakingPromptMeaning.classList.toggle('hidden', !hintsOn && !studyEditMode);
+      applyTextLengthClass(speakingPromptBack, current.back);
+      applyTextLengthClass(speakingPromptFront, current.front);
+      applyTextLengthClass(speakingPromptMeaning, current.meaning);
 
       applyEditableState(speakingPromptBack, 'back');
       applyEditableState(speakingPromptFront, 'front');
@@ -1417,14 +1454,29 @@ function renderStudy() {
       if (card.uuid === lastMovedUuid) classes.push('is-moved');
 
       const word = isReverse || mode === 'speaking' ? card.back : card.front;
+      const deleteBtnHtml =
+        studyEditMode && cards.length > 1
+          ? `<button type="button" class="slot-delete-btn" data-delete-slot="${idx}" title="Delete card #${pos}" aria-label="Delete card #${pos}">✕</button>`
+          : '';
       return (
         `<div class="${classes.join(' ')}" data-slot-idx="${idx}" role="button" tabindex="0" title="Click to preview #${pos}">` +
+        deleteBtnHtml +
         `<div class="slot-num">#${pos}</div>` +
         `<div class="slot-word">${escapeHtml(word)}</div>` +
         `</div>`
       );
     })
     .join('');
+
+  queueGrid.querySelectorAll('[data-delete-slot]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.deleteSlot, 10);
+      deleteStudyCardAt(idx);
+    });
+  });
+
+  btnStudyDeleteCard.disabled = cards.length <= 1;
 
   queueGrid.querySelectorAll('[data-slot-idx]').forEach((slotEl) => {
     slotEl.addEventListener('click', () => {
@@ -1465,6 +1517,11 @@ function openTimelinePopup(idx) {
     timelinePopupBackSub.classList.remove('hidden');
     timelinePopupBackExtra.textContent = card.meaning || '';
     timelinePopupBackExtra.classList.toggle('hidden', !card.meaning);
+
+    applyTextLengthClass(timelinePopupFrontMain, card.back);
+    applyTextLengthClass(timelinePopupFrontSub, card.meaning);
+    applyTextLengthClass(timelinePopupBackMain, card.front);
+    applyTextLengthClass(timelinePopupBackSub, card.back);
   } else {
     timelinePopupFrontMain.textContent = card.front;
     timelinePopupFrontSub.textContent = '';
@@ -1475,6 +1532,10 @@ function openTimelinePopup(idx) {
     timelinePopupBackSub.classList.toggle('hidden', !card.meaning);
     timelinePopupBackExtra.textContent = '';
     timelinePopupBackExtra.classList.add('hidden');
+
+    applyTextLengthClass(timelinePopupFrontMain, card.front);
+    applyTextLengthClass(timelinePopupBackMain, card.back);
+    applyTextLengthClass(timelinePopupBackSub, card.meaning);
   }
 
   timelinePopup.classList.remove('hidden');
@@ -1535,6 +1596,40 @@ btnStudyOpenNewCard.addEventListener('click', () => {
 
 btnCancelNewCard.addEventListener('click', () => {
   studyNewCardForm.classList.add('hidden');
+});
+
+function deleteStudyCardAt(idx) {
+  const cards = getActiveTrack().map((c) => ({ ...c }));
+  if (cards.length <= 1) return;
+  if (idx < 0 || idx >= cards.length) return;
+
+  const stack = getUndoStack();
+  stack.push({
+    cards: cards.map((c) => ({ ...c })),
+    flipped,
+    lastMovedUuid
+  });
+  if (stack.length > 200) stack.shift();
+
+  const [removed] = cards.splice(idx, 1);
+  setActiveTrack(cards);
+
+  const deck = getActiveDeck();
+  if (!deck.builtIn && userData.customDecks?.[deck.id] && userData.customDecks[deck.id].cards.length > 1) {
+    const customCards = userData.customDecks[deck.id].cards;
+    const matchIdx = customCards.findIndex(
+      (c) => (removed.id && c.id === removed.id) || (c.front === removed.front && c.back === removed.back)
+    );
+    if (matchIdx !== -1) customCards.splice(matchIdx, 1);
+  }
+
+  resetCardTransientState();
+  persist();
+  renderStudy();
+}
+
+btnStudyDeleteCard.addEventListener('click', () => {
+  deleteStudyCardAt(0);
 });
 
 studyNewCardForm.addEventListener('submit', (e) => {
