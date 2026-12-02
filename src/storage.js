@@ -1,7 +1,6 @@
-/* Local + Cloud Persistence Layer (v5: Unified Multi-Deck, Sections, Custom Decks, Cloud Sync) */
+/* Local Persistence Layer (v5: Unified Multi-Deck, Sections, Custom Decks) */
 import { BUILTIN_DECKS, getAllDecks, getSectionCards, normalizeDeck } from './decks.js';
 import { createDeckCards } from './srs.js';
-import { fetchCloudState, saveCloudState } from './supabase.js';
 
 const LEGACY_KEY_V3 = 'chinese_srs_state_v3';
 const LEGACY_PREFIX_V4 = 'chinese_srs_state_v4_';
@@ -192,71 +191,4 @@ export function saveLocal(userId, data) {
   } catch {
     // Ignore storage quota errors
   }
-}
-
-export async function loadAndSyncInitialState(userId) {
-  const local = loadLocal(userId);
-  if (!userId) {
-    return { data: local, synced: false, error: null };
-  }
-
-  const { data: cloudRaw, error } = await fetchCloudState(userId);
-  if (error) {
-    return { data: local, synced: false, error };
-  }
-
-  if (!cloudRaw || (!cloudRaw.progress && !cloudRaw.decks)) {
-    local.updatedAt = local.updatedAt || Date.now();
-    saveLocal(userId, local);
-    const saveRes = await saveCloudState(userId, local);
-    return { data: local, synced: !saveRes.error, error: saveRes.error };
-  }
-
-  const cloud = normalizeState(cloudRaw);
-  if ((local.updatedAt || 0) > (cloud.updatedAt || 0)) {
-    saveLocal(userId, local);
-    const saveRes = await saveCloudState(userId, local);
-    return { data: local, synced: !saveRes.error, error: saveRes.error };
-  }
-
-  saveLocal(userId, cloud);
-  return { data: cloud, synced: true, error: null };
-}
-
-export function createCloudSyncer(onStatusChange) {
-  let timer = null;
-  let pendingUserId = null;
-  let pendingData = null;
-
-  async function flush() {
-    if (timer) {
-      clearTimeout(timer);
-      timer = null;
-    }
-    if (!pendingUserId || !pendingData) return;
-    const uid = pendingUserId;
-    const payload = pendingData;
-    pendingUserId = null;
-    pendingData = null;
-
-    if (onStatusChange) onStatusChange('syncing');
-    const { error } = await saveCloudState(uid, payload);
-    if (onStatusChange) {
-      onStatusChange(error ? 'error' : 'synced', error);
-    }
-  }
-
-  function schedule(userId, data) {
-    if (!userId) {
-      if (onStatusChange) onStatusChange('offline');
-      return;
-    }
-    pendingUserId = userId;
-    pendingData = data;
-    if (onStatusChange) onStatusChange('syncing');
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(flush, 600);
-  }
-
-  return { schedule, flush };
 }

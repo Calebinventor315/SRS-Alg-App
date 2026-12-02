@@ -1,4 +1,4 @@
-/* SRS Learning — Auth, Home, Multi-Deck & Sections, Flashcard/Spelling/Speaking, Accents, Zip Import/Export, Cloud Sync */
+/* SRS Learning — Home, Multi-Deck & Sections, Flashcard/Spelling/Speaking, Accents, Zip Import/Export */
 import {
   getAllDecks,
   getSectionCards,
@@ -20,22 +20,16 @@ import {
   stopPlayback,
   verifySpokenAnswer
 } from './speech.js';
-import { isSupabaseConfigured, supabase } from './supabase.js';
 import {
   buildFreshData,
-  createCloudSyncer,
   ensureTrack,
-  loadAndSyncInitialState,
   loadLocal,
   saveLocal,
   trackKey
 } from './storage.js';
 
 // App state
-let currentUser = null;
-let offlineMode = false;
-let currentView = 'auth'; // 'auth' | 'home' | 'study'
-let authMode = 'signin'; // 'signin' | 'signup'
+let currentView = 'home'; // 'home' | 'study'
 let userData = buildFreshData();
 
 // Study transient state
@@ -58,32 +52,10 @@ let editingDeckId = null;
 const undoStacks = {};
 
 // DOM — Views
-const authView = document.getElementById('auth-view');
 const homeView = document.getElementById('home-view');
 const studyView = document.getElementById('study-view');
 
-// DOM — Auth
-const authTitle = document.getElementById('auth-title');
-const authSubtitle = document.getElementById('auth-subtitle');
-const supabaseWarning = document.getElementById('supabase-warning');
-const authForm = document.getElementById('auth-form');
-const authUsernameWrap = document.getElementById('auth-username-wrap');
-const authUsername = document.getElementById('auth-username');
-const authIdentifierLabel = document.getElementById('auth-identifier-label');
-const authEmail = document.getElementById('auth-email');
-const authPassword = document.getElementById('auth-password');
-const authConfirmWrap = document.getElementById('auth-confirm-wrap');
-const authConfirm = document.getElementById('auth-confirm');
-const authError = document.getElementById('auth-error');
-const authInfo = document.getElementById('auth-info');
-const authSubmit = document.getElementById('auth-submit');
-const authToggleMode = document.getElementById('auth-toggle-mode');
-const btnOfflineMode = document.getElementById('btn-offline-mode');
-
 // DOM — Home
-const homeSyncBadge = document.getElementById('home-sync-badge');
-const homeUserEmail = document.getElementById('home-user-email');
-const btnHomeAuth = document.getElementById('btn-home-auth');
 const btnOpenBuilder = document.getElementById('btn-open-builder');
 const btnImportDeck = document.getElementById('btn-import-deck');
 const importFileInput = document.getElementById('import-file-input');
@@ -101,8 +73,6 @@ const btnDirReverse = document.getElementById('btn-dir-reverse');
 const btnModeFlashcard = document.getElementById('btn-mode-flashcard');
 const btnModeSpelling = document.getElementById('btn-mode-spelling');
 const btnModeSpeaking = document.getElementById('btn-mode-speaking');
-const studySyncBadge = document.getElementById('study-sync-badge');
-const btnStudyAuth = document.getElementById('btn-study-auth');
 
 // DOM — Flashcard
 const flashcardEl = document.getElementById('flashcard');
@@ -186,25 +156,6 @@ const btnApplyBulk = document.getElementById('btn-apply-bulk');
 const btnAddCardRow = document.getElementById('btn-add-card-row');
 const builderCardRows = document.getElementById('builder-card-rows');
 const builderError = document.getElementById('builder-error');
-
-// Sync status
-const cloudSyncer = createCloudSyncer((status) => {
-  setSyncStatus(status);
-});
-
-function setSyncStatus(status) {
-  const labelMap = {
-    synced: 'Synced',
-    syncing: 'Syncing…',
-    error: 'Sync error',
-    offline: 'Offline'
-  };
-  const text = labelMap[status] || 'Offline';
-  [homeSyncBadge, studySyncBadge].forEach((badge) => {
-    badge.textContent = text;
-    badge.className = 'sync-badge sync-' + status;
-  });
-}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -291,13 +242,7 @@ function getUndoStack() {
 
 function persist() {
   userData.updatedAt = Date.now();
-  const uid = currentUser ? currentUser.id : null;
-  saveLocal(uid, userData);
-  if (uid) {
-    cloudSyncer.schedule(uid, userData);
-  } else {
-    setSyncStatus('offline');
-  }
+  saveLocal(null, userData);
 }
 
 function stopActiveRecordingAndAudio() {
@@ -333,7 +278,6 @@ function resetCardTransientState() {
 function showView(view) {
   stopActiveRecordingAndAudio();
   currentView = view;
-  authView.classList.toggle('hidden', view !== 'auth');
   homeView.classList.toggle('hidden', view !== 'home');
   studyView.classList.toggle('hidden', view !== 'study');
 
@@ -353,16 +297,6 @@ function showView(view) {
   }
 }
 
-function updateUserChrome() {
-  const isLoggedIn = Boolean(currentUser);
-  const displayName = isLoggedIn
-    ? currentUser.user_metadata?.username || currentUser.email
-    : 'Local mode';
-  homeUserEmail.textContent = displayName;
-  btnHomeAuth.textContent = isLoggedIn ? 'Sign Out' : 'Sign In';
-  btnStudyAuth.textContent = isLoggedIn ? 'Sign Out' : 'Sign In';
-}
-
 function updateSegmentedControls() {
   document.querySelectorAll('[data-direction]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.direction === userData.direction);
@@ -371,177 +305,6 @@ function updateSegmentedControls() {
     btn.classList.toggle('is-active', btn.dataset.mode === userData.studyMode);
   });
 }
-
-/* ==================== AUTH ==================== */
-
-function renderAuthForm() {
-  const isSignUp = authMode === 'signup';
-  authTitle.textContent = isSignUp ? 'Create your account' : 'Sign in to SRS Learning';
-  authSubtitle.textContent = isSignUp
-    ? 'Sign up with your email, username, and password.'
-    : 'Sign in with your email or username, or use a provider below.';
-  authSubmit.textContent = isSignUp ? 'Create Account' : 'Sign In';
-  authToggleMode.textContent = isSignUp
-    ? 'Already have an account? Sign in'
-    : 'Need an account? Create one';
-
-  authUsernameWrap.classList.toggle('hidden', !isSignUp);
-  authUsername.required = isSignUp;
-  authIdentifierLabel.textContent = isSignUp ? 'Email' : 'Email or Username';
-  authEmail.type = isSignUp ? 'email' : 'text';
-  authEmail.placeholder = isSignUp ? 'you@example.com' : 'you@example.com or username';
-  authEmail.autocomplete = isSignUp ? 'email' : 'username';
-
-  authConfirmWrap.classList.toggle('hidden', !isSignUp);
-  authConfirm.required = isSignUp;
-  authPassword.autocomplete = isSignUp ? 'new-password' : 'current-password';
-  authError.textContent = '';
-  authInfo.classList.add('hidden');
-  authInfo.textContent = '';
-
-  supabaseWarning.classList.toggle('hidden', isSupabaseConfigured);
-  authUsername.disabled = !isSupabaseConfigured;
-  authEmail.disabled = !isSupabaseConfigured;
-  authPassword.disabled = !isSupabaseConfigured;
-  authConfirm.disabled = !isSupabaseConfigured;
-  authSubmit.disabled = !isSupabaseConfigured;
-  document.querySelectorAll('[data-oauth]').forEach((btn) => {
-    btn.disabled = !isSupabaseConfigured;
-  });
-}
-
-authToggleMode.addEventListener('click', () => {
-  authMode = authMode === 'signin' ? 'signup' : 'signin';
-  renderAuthForm();
-});
-
-btnOfflineMode.addEventListener('click', () => {
-  offlineMode = true;
-  currentUser = null;
-  userData = loadLocal(null);
-  setSyncStatus('offline');
-  updateUserChrome();
-  showView('home');
-});
-
-authForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (!isSupabaseConfigured || !supabase) return;
-
-  const email = authEmail.value.trim();
-  const password = authPassword.value;
-  authError.textContent = '';
-  authInfo.classList.add('hidden');
-
-  if (authMode === 'signup') {
-    if (password.length < 6) {
-      authError.textContent = 'Password must be at least 6 characters.';
-      return;
-    }
-    if (password !== authConfirm.value) {
-      authError.textContent = 'Passwords do not match.';
-      return;
-    }
-  }
-
-  authSubmit.disabled = true;
-  authSubmit.textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
-
-  try {
-    if (authMode === 'signup') {
-      const username = authUsername.value.trim();
-      if (!/^[a-zA-Z0-9_.-]{3,24}$/.test(username)) {
-        authError.textContent = 'Username must be 3–24 characters (letters, numbers, _, ., -).';
-        return;
-      }
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { username } }
-      });
-      if (error) {
-        authError.textContent = error.message;
-      } else if (data.session && data.user) {
-        await handleAuthenticatedUser(data.user);
-      } else {
-        authMode = 'signin';
-        renderAuthForm();
-        authInfo.textContent = 'Account created! Check your email to confirm, then sign in.';
-        authInfo.classList.remove('hidden');
-      }
-    } else {
-      let loginEmail = email;
-      if (!email.includes('@')) {
-        const { data: resolvedEmail, error: rpcError } = await supabase.rpc('resolve_login_email', {
-          p_identifier: email
-        });
-        if (rpcError || !resolvedEmail) {
-          authError.textContent = 'No account found with that username.';
-          return;
-        }
-        loginEmail = resolvedEmail;
-      }
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password
-      });
-      if (error) {
-        authError.textContent = error.message;
-      } else if (data.user) {
-        await handleAuthenticatedUser(data.user);
-      }
-    }
-  } catch (err) {
-    authError.textContent = err?.message || 'Authentication failed. Please try again.';
-  } finally {
-    authSubmit.disabled = !isSupabaseConfigured;
-    authSubmit.textContent = authMode === 'signup' ? 'Create Account' : 'Sign In';
-  }
-});
-
-document.querySelectorAll('[data-oauth]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    if (!isSupabaseConfigured || !supabase) return;
-    authError.textContent = '';
-    const provider = btn.dataset.oauth;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: window.location.origin }
-    });
-    if (error) authError.textContent = error.message;
-  });
-});
-
-async function handleAuthenticatedUser(user) {
-  currentUser = user;
-  offlineMode = false;
-  updateUserChrome();
-  setSyncStatus('syncing');
-
-  const { data, synced } = await loadAndSyncInitialState(user.id);
-  userData = data;
-  setSyncStatus(synced ? 'synced' : 'error');
-  showView('home');
-}
-
-async function handleSignOutOrAuthClick() {
-  stopActiveRecordingAndAudio();
-  if (currentUser && supabase) {
-    await cloudSyncer.flush();
-    await supabase.auth.signOut();
-    currentUser = null;
-  }
-  offlineMode = false;
-  setSyncStatus('offline');
-  authPassword.value = '';
-  authConfirm.value = '';
-  renderAuthForm();
-  showView('auth');
-}
-
-btnHomeAuth.addEventListener('click', handleSignOutOrAuthClick);
-btnStudyAuth.addEventListener('click', handleSignOutOrAuthClick);
 
 /* ==================== HOME VIEW ==================== */
 
@@ -564,7 +327,6 @@ function computeTrackStats(cards) {
 
 function renderHome() {
   updateSegmentedControls();
-  updateUserChrome();
 
   const decksMap = getDecksMap();
   const deckIds = Object.keys(decksMap);
@@ -1049,7 +811,6 @@ function renderStudy() {
   const deck = getActiveDeck();
   enforceDeckConstraints(deck);
   updateSegmentedControls();
-  updateUserChrome();
 
   // Dynamic labels & visibility for deck-specific enabled modes
   const modes = deck.enabledModes;
@@ -1631,48 +1392,11 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Flush pending cloud sync when leaving or hiding tab
-window.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') cloudSyncer.flush();
-});
-window.addEventListener('beforeunload', () => {
-  cloudSyncer.flush();
-});
-
 /* ==================== BOOTSTRAP ==================== */
 
-async function init() {
-  try {
-    renderAuthForm();
-
-    if (isSupabaseConfigured && supabase) {
-      const {
-        data: { session }
-      } = await supabase.auth.getSession();
-
-      supabase.auth.onAuthStateChange((event, nextSession) => {
-        if (event === 'SIGNED_OUT') {
-          currentUser = null;
-          if (!offlineMode) {
-            setSyncStatus('offline');
-            showView('auth');
-          }
-        } else if (event === 'TOKEN_REFRESHED' && nextSession?.user) {
-          currentUser = nextSession.user;
-        }
-      });
-
-      if (session && session.user) {
-        await handleAuthenticatedUser(session.user);
-        return;
-      }
-    }
-
-    showView('auth');
-  } catch (err) {
-    console.error('Failed to initialize app:', err);
-    showView('auth');
-  }
+function init() {
+  userData = loadLocal(null);
+  showView('home');
 }
 
 init();

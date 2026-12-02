@@ -7,84 +7,14 @@
   <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body>
-  <!-- Auth View -->
-  <section id="auth-view" class="auth-shell hidden">
-    <div class="auth-card">
-      <div class="auth-header">
-        <div class="brand-mark">SRS</div>
-        <h1 id="auth-title" class="auth-title">Sign in to SRS Learning</h1>
-        <p id="auth-subtitle" class="auth-subtitle">Sync your decks and progress across any device.</p>
-      </div>
-
-      <div id="supabase-warning" class="auth-notice hidden">
-        <strong>Cloud sync not configured yet.</strong>
-        Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code> and run <code>supabase/schema.sql</code> to enable online accounts.
-      </div>
-
-      <form id="auth-form" class="auth-form">
-        <div id="auth-username-wrap" class="field hidden">
-          <label for="auth-username">Username</label>
-          <input id="auth-username" type="text" autocomplete="username" placeholder="e.g. caleb315" minlength="3" maxlength="24" />
-        </div>
-
-        <div class="field">
-          <label id="auth-identifier-label" for="auth-email">Email or Username</label>
-          <input id="auth-email" type="text" autocomplete="username" placeholder="you@example.com or username" required />
-        </div>
-
-        <div class="field">
-          <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" minlength="6" required />
-        </div>
-
-        <div id="auth-confirm-wrap" class="field hidden">
-          <label for="auth-confirm">Confirm Password</label>
-          <input id="auth-confirm" type="password" autocomplete="new-password" placeholder="••••••••" minlength="6" />
-        </div>
-
-        <div id="auth-error" class="auth-error" role="alert"></div>
-        <div id="auth-info" class="auth-info hidden" role="status"></div>
-
-        <button type="submit" id="auth-submit" class="btn btn-primary btn-full">Sign In</button>
-      </form>
-
-      <div class="auth-divider"><span>or continue with</span></div>
-
-      <div class="oauth-grid">
-        <button type="button" class="btn btn-oauth" data-oauth="google">
-          <span class="oauth-icon">G</span> Google
-        </button>
-        <button type="button" class="btn btn-oauth" data-oauth="apple">
-          <span class="oauth-icon"></span> Apple
-        </button>
-        <button type="button" class="btn btn-oauth" data-oauth="azure">
-          <span class="oauth-icon">M</span> Microsoft
-        </button>
-      </div>
-
-      <div class="auth-switch">
-        <button type="button" id="auth-toggle-mode" class="btn-link">Need an account? Create one</button>
-      </div>
-
-      <div class="auth-offline-wrap">
-        <button type="button" id="btn-offline-mode" class="btn btn-ghost btn-full">Continue Offline (Local Storage)</button>
-      </div>
-    </div>
-  </section>
-
   <!-- Home View (All Decks) -->
-  <main id="home-view" class="app-shell hidden">
+  <main id="home-view" class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand-inline">
           <span class="brand-mark brand-mark-sm">SRS</span>
           <span class="brand-name">SRS Learning</span>
         </div>
-      </div>
-      <div class="topbar-right">
-        <span id="home-sync-badge" class="sync-badge">Offline</span>
-        <span id="home-user-email" class="user-badge"></span>
-        <button type="button" id="btn-home-auth" class="btn btn-ghost">Sign Out</button>
       </div>
     </header>
 
@@ -146,8 +76,6 @@
           <button type="button" id="btn-mode-spelling" class="seg-btn" data-mode="spelling">Spelling</button>
           <button type="button" id="btn-mode-speaking" class="seg-btn" data-mode="speaking">Speaking</button>
         </div>
-        <span id="study-sync-badge" class="sync-badge">Offline</span>
-        <button type="button" id="btn-study-auth" class="btn btn-ghost">Sign Out</button>
       </div>
     </header>
 
