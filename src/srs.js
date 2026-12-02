@@ -27,8 +27,9 @@ export function createDeckCards(rawCards) {
   }));
 }
 
-export function step(cards, isRight, multiplier) {
+export function step(cards, isRight, multiplier, graduateEvery = 3) {
   if (!cards.length) return { cards, movedUuid: null };
+  const every = Math.max(1, Math.round(Number(graduateEvery) || 3));
   const next = cards.map((c) => ({ ...c }));
   const card = next.shift();
   const workingEndIdx = Math.min(WORKING_SET_SIZE - 1, next.length);
@@ -36,7 +37,7 @@ export function step(cards, isRight, multiplier) {
 
   if (isRight) {
     card.correct += 1;
-    if (card.correct % 3 === 0) {
+    if (card.correct % every === 0) {
       const jump = Math.max(1, Math.round(card.correct * multiplier));
       targetIdx = Math.min(next.length, workingEndIdx + jump);
     }

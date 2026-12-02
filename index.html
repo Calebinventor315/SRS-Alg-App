@@ -21,7 +21,7 @@
     <section class="home-hero">
       <div class="home-hero-text">
         <h1 class="home-title">Your Decks</h1>
-        <p class="home-subtitle">Each subject is one deck — choose a section from its dropdown, create custom decks, or import a .srsl deck package.</p>
+        <p class="home-subtitle">Click any deck widget to start studying, create a new deck, or import a .srsl package.</p>
       </div>
 
       <div class="home-actions">
@@ -36,14 +36,6 @@
     <section class="mode-bar-row">
       <div class="mode-bar">
         <div class="segmented-group">
-          <span class="segmented-label">Direction</span>
-          <div class="segmented" role="group" aria-label="Study direction">
-            <button type="button" class="seg-btn" data-direction="forward">Forward</button>
-            <button type="button" class="seg-btn" data-direction="reverse">Reverse</button>
-          </div>
-        </div>
-
-        <div class="segmented-group">
           <span class="segmented-label">Default Mode</span>
           <div class="segmented" role="group" aria-label="Study mode">
             <button type="button" class="seg-btn" data-mode="flashcard">Flashcards</button>
@@ -51,10 +43,69 @@
             <button type="button" class="seg-btn" data-mode="speaking">Speaking</button>
           </div>
         </div>
+
+        <button
+          type="button"
+          id="btn-home-reverse"
+          class="btn-reverse-toggle"
+          data-reverse-toggle
+          title="Reverse direction"
+          aria-label="Toggle reverse direction"
+          aria-pressed="false"
+        >
+          <span class="reverse-icon" aria-hidden="true">⇄</span>
+        </button>
       </div>
     </section>
 
     <section id="deck-grid" class="deck-grid" aria-label="Decks"></section>
+  </main>
+
+  <!-- Full-Page Deck Creator / Editor View -->
+  <main id="deck-editor-view" class="app-shell editor-shell hidden">
+    <header class="topbar editor-topbar">
+      <div class="topbar-left">
+        <button type="button" id="btn-editor-back" class="btn btn-ghost">← Decks</button>
+        <div class="editor-heading-inline">
+          <h1 id="editor-deck-title" class="editor-page-title">Untitled Deck</h1>
+          <span id="editor-deck-meta" class="editor-page-meta"></span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" id="btn-editor-settings" class="btn btn-ghost">⚙ Settings</button>
+        <button type="button" id="btn-editor-add-card" class="btn btn-ghost">+ Add Card</button>
+        <button type="button" id="btn-editor-save" class="btn btn-primary">Save Deck</button>
+      </div>
+    </header>
+
+    <div id="editor-error" class="auth-error"></div>
+
+    <section class="editor-workspace">
+      <div class="editor-columns-head">
+        <span class="col-pos">#</span>
+        <span id="editor-col-front">Front</span>
+        <span id="editor-col-back">Back</span>
+        <span>Meaning / Hint</span>
+        <span>Section (opt.)</span>
+        <span></span>
+      </div>
+      <div id="editor-card-rows" class="editor-card-rows"></div>
+      <div class="editor-bottom-actions">
+        <button type="button" id="btn-editor-add-bottom" class="btn btn-ghost btn-full">+ Add Another Card</button>
+      </div>
+    </section>
+
+    <!-- Floating Circular Card Formatting Widget (Bottom Right) -->
+    <button
+      type="button"
+      id="btn-card-format-fab"
+      class="fab-circle fab-format"
+      title="Card Formatting"
+      aria-label="Card Formatting"
+    >
+      <span class="fab-icon" aria-hidden="true">☰</span>
+      <span class="fab-label">Format</span>
+    </button>
   </main>
 
   <!-- Study View -->
@@ -65,12 +116,29 @@
         <select id="deck-select" aria-label="Select deck" class="deck-select"></select>
         <select id="section-select" aria-label="Select section" class="deck-select hidden"></select>
         <button type="button" id="btn-reset-deck" class="btn btn-ghost">Reset</button>
+        <button type="button" id="btn-restore-deck" class="btn btn-restore hidden">Restore</button>
       </div>
       <div class="topbar-right">
-        <div id="study-direction-group" class="segmented segmented-compact" role="group" aria-label="Study direction">
-          <button type="button" id="btn-dir-forward" class="seg-btn" data-direction="forward">Forward</button>
-          <button type="button" id="btn-dir-reverse" class="seg-btn" data-direction="reverse">Reverse</button>
-        </div>
+        <button
+          type="button"
+          id="btn-toggle-hints"
+          class="btn btn-ghost btn-hint-toggle"
+          aria-pressed="true"
+          title="Toggle hints on or off"
+        >Hints: On</button>
+
+        <button
+          type="button"
+          id="btn-study-reverse"
+          class="btn-reverse-toggle"
+          data-reverse-toggle
+          title="Reverse direction"
+          aria-label="Toggle reverse direction"
+          aria-pressed="false"
+        >
+          <span class="reverse-icon" aria-hidden="true">⇄</span>
+        </button>
+
         <div id="study-mode-group" class="segmented segmented-compact" role="group" aria-label="Study mode">
           <button type="button" id="btn-mode-flashcard" class="seg-btn" data-mode="flashcard">Flashcards</button>
           <button type="button" id="btn-mode-spelling" class="seg-btn" data-mode="spelling">Spelling</button>
@@ -81,6 +149,13 @@
 
     <section class="workspace">
       <div class="card-column">
+        <!-- Edit Mode Position Badge (Top-Right of Card, Edit Mode only) -->
+        <div id="study-edit-pos-badge" class="study-pos-badge hidden" title="Card position in queue">
+          <span class="pos-badge-label">Pos</span>
+          <span id="study-card-pos-num">#1</span>
+          <span id="study-card-pos-total" class="pos-badge-total">/ 1</span>
+        </div>
+
         <!-- Flashcard Mode -->
         <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flip card">
           <div id="card-inner" class="card-inner">
@@ -214,40 +289,157 @@
             <span>3.0×</span>
           </div>
         </div>
+
+        <!-- Edit Mode Controls Panel (ONLY visible when Edit Mode is ON) -->
+        <div id="study-edit-panel" class="study-edit-panel hidden">
+          <div class="study-edit-header">
+            <span class="study-edit-dot"></span>
+            <strong>Edit Mode Active</strong>
+          </div>
+          <p class="study-edit-tip">Click directly on any card text to edit live.</p>
+
+          <div class="study-edit-row">
+            <label for="edit-graduate-every">Leave working set every</label>
+            <div class="graduate-input-wrap">
+              <input id="edit-graduate-every" type="number" min="1" max="10" step="1" value="3" />
+              <span class="graduate-suffix">right</span>
+            </div>
+          </div>
+
+          <button type="button" id="btn-study-open-new-card" class="btn btn-primary btn-full btn-sm">
+            + Create New Card
+          </button>
+
+          <form id="study-new-card-form" class="study-new-card-form hidden">
+            <input id="new-card-front" type="text" placeholder="Front" required />
+            <input id="new-card-back" type="text" placeholder="Back" required />
+            <input id="new-card-meaning" type="text" placeholder="Meaning / hint (optional)" />
+            <div class="new-card-pos-row">
+              <label for="new-card-pos">Position #</label>
+              <input id="new-card-pos" type="number" min="1" placeholder="e.g. 16" />
+            </div>
+            <div class="new-card-actions">
+              <button type="button" id="btn-cancel-new-card" class="btn btn-ghost btn-xs">Cancel</button>
+              <button type="submit" class="btn btn-primary btn-xs">Insert Card</button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
 
     <section class="queue-section" aria-label="Card queue">
       <div id="queue-grid" class="queue-grid"></div>
     </section>
+
+    <!-- Floating Circular Edit Mode Widget (Bottom Right) -->
+    <button
+      type="button"
+      id="btn-study-edit-fab"
+      class="fab-circle fab-edit"
+      title="Toggle Edit Mode"
+      aria-label="Toggle Edit Mode"
+      aria-pressed="false"
+    >
+      <span class="fab-icon" aria-hidden="true">✎</span>
+      <span class="fab-label">Edit</span>
+    </button>
   </main>
 
-  <!-- Create / Edit Deck Modal -->
-  <div id="builder-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="builder-modal-title">
-    <div class="modal-card">
+  <!-- Timeline Card Quick-Preview Hover Popup -->
+  <div id="timeline-popup" class="timeline-popup-overlay hidden" role="dialog" aria-modal="false" aria-label="Card preview">
+    <div class="timeline-popup-box">
+      <div class="timeline-popup-head">
+        <span id="timeline-popup-pos" class="timeline-popup-pos">#1</span>
+        <button type="button" id="btn-close-timeline-popup" class="btn-popup-close" aria-label="Close preview">✕</button>
+      </div>
+      <div id="timeline-popup-card" class="timeline-popup-card" role="button" tabindex="0" aria-label="Flip preview card">
+        <div id="timeline-popup-inner" class="timeline-popup-inner">
+          <div class="timeline-popup-face timeline-popup-front">
+            <div id="timeline-popup-front-main" class="timeline-popup-main"></div>
+            <div id="timeline-popup-front-sub" class="timeline-popup-sub hidden"></div>
+            <div class="timeline-popup-hint">Click to flip</div>
+          </div>
+          <div class="timeline-popup-face timeline-popup-back">
+            <div id="timeline-popup-back-main" class="timeline-popup-main"></div>
+            <div id="timeline-popup-back-sub" class="timeline-popup-sub hidden"></div>
+            <div id="timeline-popup-back-extra" class="timeline-popup-extra hidden"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Deck Multi-Step Wizard Modal -->
+  <div id="wizard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-modal-title">
+    <div class="modal-card wizard-card">
       <div class="modal-header">
-        <h2 id="builder-modal-title" class="modal-title">Create New Deck</h2>
-        <button type="button" id="btn-close-builder" class="btn btn-ghost">✕</button>
+        <div>
+          <span id="wizard-step-badge" class="wizard-step-badge">Step 1 of 3</span>
+          <h2 id="wizard-modal-title" class="modal-title">Create New Deck</h2>
+        </div>
+        <button type="button" id="btn-close-wizard" class="btn btn-ghost">✕</button>
       </div>
 
-      <form id="builder-form" class="builder-form">
-        <div class="builder-grid-2">
+      <form id="wizard-form" class="builder-form">
+        <!-- Step 1: Name & Description -->
+        <div id="wizard-step-1" class="wizard-step">
           <div class="field">
-            <label for="builder-title">Deck Title</label>
-            <input id="builder-title" type="text" placeholder="e.g. Spanish — Chapter 2" required />
+            <label for="wiz-title">Deck Name</label>
+            <input id="wiz-title" type="text" placeholder="e.g. Spanish — Chapter 2" autocomplete="off" />
           </div>
           <div class="field">
-            <label for="builder-subtitle">Description (optional)</label>
-            <input id="builder-subtitle" type="text" placeholder="e.g. Verbs, greetings, travel" />
+            <label for="wiz-subtitle">Description <span class="opt-tag">(optional)</span></label>
+            <textarea id="wiz-subtitle" class="wizard-textarea" rows="3" placeholder="e.g. Verbs, greetings, travel phrases"></textarea>
           </div>
         </div>
 
-        <div class="builder-grid-3">
+        <!-- Step 2: Study Options -->
+        <div id="wizard-step-2" class="wizard-step hidden">
           <div class="field">
-            <label for="builder-language">Language (Voice &amp; Speech)</label>
-            <select id="builder-language" class="deck-select">
+            <label>Choose Study Options</label>
+            <div class="wizard-option-grid">
+              <label class="wizard-option-card">
+                <input id="wiz-opt-flashcard" type="checkbox" checked />
+                <span class="wizard-option-title">Flashcards</span>
+                <span class="wizard-option-sub">Flip cards to test recall</span>
+              </label>
+              <label class="wizard-option-card">
+                <input id="wiz-opt-spelling" type="checkbox" checked />
+                <span class="wizard-option-title">Spelling</span>
+                <span class="wizard-option-sub">Type answers with accents/tones</span>
+              </label>
+              <label class="wizard-option-card">
+                <input id="wiz-opt-speaking" type="checkbox" checked />
+                <span class="wizard-option-title">Speaking</span>
+                <span class="wizard-option-sub">Pronounce &amp; verify with mic</span>
+              </label>
+              <label class="wizard-option-card">
+                <input id="wiz-opt-reverse" type="checkbox" checked />
+                <span class="wizard-option-title">Allow Reverse</span>
+                <span class="wizard-option-sub">Study front↔back both ways</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="builder-grid-2">
+            <div class="field">
+              <label for="wiz-front-label">Front Label</label>
+              <input id="wiz-front-label" type="text" value="Front" placeholder="e.g. Pinyin or Spanish" />
+            </div>
+            <div class="field">
+              <label for="wiz-back-label">Back Label</label>
+              <input id="wiz-back-label" type="text" value="Back" placeholder="e.g. Hanzi or English" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Language & Tones (ONLY if Speaking or Spelling selected) -->
+        <div id="wizard-step-3" class="wizard-step hidden">
+          <div id="wiz-lang-field" class="field">
+            <label for="wiz-language">Language (Voice, Speech &amp; Accents)</label>
+            <select id="wiz-language" class="deck-select">
               <option value="zh-CN">Chinese (zh-CN)</option>
-              <option value="es-ES">Spanish (es-ES)</option>
+              <option value="es-ES" selected>Spanish (es-ES)</option>
               <option value="fr-FR">French (fr-FR)</option>
               <option value="de-DE">German (de-DE)</option>
               <option value="ja-JP">Japanese (ja-JP)</option>
@@ -257,22 +449,12 @@
               <option value="en-US">English (en-US)</option>
             </select>
           </div>
-          <div class="field">
-            <label for="builder-front-label">Front Field Label</label>
-            <input id="builder-front-label" type="text" value="Front" placeholder="e.g. Pinyin or Spanish" />
-          </div>
-          <div class="field">
-            <label for="builder-back-label">Back Field Label</label>
-            <input id="builder-back-label" type="text" value="Back" placeholder="e.g. Hanzi or English" />
-          </div>
-        </div>
 
-        <div class="builder-grid-2">
-          <div class="field">
-            <label for="builder-accent-set">Accent / Tone Keyboard</label>
-            <select id="builder-accent-set" class="deck-select">
+          <div id="wiz-tone-field" class="field">
+            <label for="wiz-accent-set">Tones / Accent Keyboard</label>
+            <select id="wiz-accent-set" class="deck-select">
               <option value="pinyin">Pinyin Tones (ā á ǎ à …)</option>
-              <option value="spanish">Spanish (á é í ó ú ñ ¿ ¡)</option>
+              <option value="spanish" selected>Spanish (á é í ó ú ñ ¿ ¡)</option>
               <option value="french">French (à â ç é è ê …)</option>
               <option value="german">German (ä ö ü ß)</option>
               <option value="portuguese">Portuguese / Italian</option>
@@ -280,43 +462,50 @@
               <option value="none">None</option>
             </select>
           </div>
-
-          <div class="field">
-            <label>Enabled Study Options</label>
-            <div class="checkbox-row">
-              <label class="check-pill"><input id="opt-flashcard" type="checkbox" checked /> Flashcards</label>
-              <label class="check-pill"><input id="opt-spelling" type="checkbox" checked /> Spelling</label>
-              <label class="check-pill"><input id="opt-speaking" type="checkbox" checked /> Speaking</label>
-              <label class="check-pill"><input id="opt-reverse" type="checkbox" checked /> Reverse</label>
-            </div>
-          </div>
         </div>
 
-        <div class="builder-cards-section">
-          <div class="builder-cards-head">
-            <label>Cards</label>
-            <div class="builder-cards-tools">
-              <button type="button" id="btn-toggle-bulk" class="btn btn-ghost">Bulk Paste</button>
-              <button type="button" id="btn-add-card-row" class="btn btn-ghost">+ Add Card</button>
-            </div>
+        <div id="wizard-error" class="auth-error"></div>
+
+        <div class="modal-footer wizard-footer">
+          <button type="button" id="btn-wiz-back" class="btn btn-ghost hidden">← Back</button>
+          <div class="wizard-footer-right">
+            <button type="button" id="btn-wiz-cancel" class="btn btn-ghost">Cancel</button>
+            <button type="button" id="btn-wiz-next" class="btn btn-primary">Next →</button>
+            <button type="submit" id="btn-wiz-create" class="btn btn-primary hidden">Create Deck →</button>
           </div>
-
-          <div id="bulk-paste-box" class="bulk-paste-box hidden">
-            <p class="bulk-help">Paste one card per line: <code>Front | Back | Meaning (optional) | Section (optional)</code></p>
-            <textarea id="bulk-paste-text" rows="4" placeholder="hola | hello | greeting | Basics&#10;adiós | goodbye | farewell | Basics"></textarea>
-            <button type="button" id="btn-apply-bulk" class="btn btn-neutral">Add Lines to Cards</button>
-          </div>
-
-          <div id="builder-card-rows" class="builder-card-rows"></div>
-        </div>
-
-        <div id="builder-error" class="auth-error"></div>
-
-        <div class="modal-footer">
-          <button type="button" id="btn-cancel-builder" class="btn btn-ghost">Cancel</button>
-          <button type="submit" id="btn-save-deck" class="btn btn-primary">Save Deck</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Card Formatting Modal (opened from bottom-right circular widget on Deck Editor) -->
+  <div id="card-format-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="card-format-title">
+    <div class="modal-card format-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="card-format-title" class="modal-title">Card Formatting</h2>
+          <p class="modal-sub">Add or insert multiple cards at once using pipe formatting.</p>
+        </div>
+        <button type="button" id="btn-close-card-format" class="btn btn-ghost">✕</button>
+      </div>
+
+      <div class="format-help-box">
+        <div><code>|front|back|meaning|section|</code></div>
+        <div><code>|front|back|meaning|section|1|</code> <span class="format-note">→ inserts at position #1</span></div>
+        <div class="format-note">Use <code>n/a</code> (any case) for blank meaning or section, e.g. <code>|hola|hello|n/a|Basics|</code></div>
+      </div>
+
+      <textarea
+        id="card-format-text"
+        class="format-textarea"
+        rows="8"
+        placeholder="|hola|hello|greeting|Basics|1|&#10;|adiós|goodbye|n/a|Basics|"
+      ></textarea>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-card-format" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="btn-apply-card-format" class="btn btn-primary">Apply Cards</button>
+      </div>
     </div>
   </div>
 

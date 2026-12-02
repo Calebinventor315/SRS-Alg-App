@@ -46,6 +46,8 @@ export function buildFreshData() {
     direction: 'forward',
     studyMode: 'flashcard', // 'flashcard' | 'spelling' | 'speaking'
     multiplier: 2.0,
+    graduateEvery: 3,
+    hintsEnabled: true,
     customDecks: {},
     progress
   };
@@ -127,6 +129,8 @@ export function normalizeState(raw) {
     ? raw.studyMode
     : 'flashcard';
   const multiplier = Math.min(3.0, Math.max(1.1, Number(raw.multiplier) || 2.0));
+  const graduateEvery = Math.min(10, Math.max(1, Math.round(Number(raw.graduateEvery) || 3)));
+  const hintsEnabled = raw.hintsEnabled !== false;
   const updatedAt = Number(raw.updatedAt) || 0;
 
   return {
@@ -137,6 +141,8 @@ export function normalizeState(raw) {
     direction,
     studyMode,
     multiplier,
+    graduateEvery,
+    hintsEnabled,
     customDecks,
     progress
   };
