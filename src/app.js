@@ -910,9 +910,24 @@ function parseCardFormattingLine(line) {
   return { front, back, meaning, section, position };
 }
 
+function serializeEditorCardsToFormat() {
+  const formatted = [];
+  Array.from(editorCardRows.children).forEach((row) => {
+    const front = row.querySelector('.row-front').value.trim();
+    const back = row.querySelector('.row-back').value.trim();
+    const meaning = row.querySelector('.row-meaning').value.trim();
+    const section = row.querySelector('.row-section').value.trim();
+    if (!front && !back) return;
+    formatted.push(`|${front}|${back}|${meaning || 'n/a'}|${section || 'n/a'}|`);
+  });
+  return formatted.join('\n');
+}
+
 function openCardFormatModal() {
+  cardFormatText.value = serializeEditorCardsToFormat();
   cardFormatModal.classList.remove('hidden');
   cardFormatText.focus();
+  cardFormatText.setSelectionRange(cardFormatText.value.length, cardFormatText.value.length);
 }
 
 function closeCardFormatModal() {
@@ -928,31 +943,36 @@ btnApplyCardFormat.addEventListener('click', () => {
     .split('\n')
     .map(parseCardFormattingLine)
     .filter(Boolean);
+
+  editorCardRows.innerHTML = '';
+
   if (!lines.length) {
+    insertEditorCardRow({});
     closeCardFormatModal();
     return;
   }
 
-  // Remove completely empty starter rows before applying formatted cards
-  Array.from(editorCardRows.children).forEach((row) => {
-    const f = row.querySelector('.row-front').value.trim();
-    const b = row.querySelector('.row-back').value.trim();
-    if (!f && !b) row.remove();
-  });
-
+  const ordered = [];
+  const positioned = [];
   lines.forEach((item) => {
-    insertEditorCardRow(
-      {
-        front: item.front,
-        back: item.back,
-        meaning: item.meaning,
-        section: item.section
-      },
-      item.position
-    );
+    if (item.position !== null) positioned.push(item);
+    else ordered.push(item);
   });
 
-  cardFormatText.value = '';
+  positioned.forEach((item) => {
+    const idx = Math.max(0, Math.min(ordered.length, item.position - 1));
+    ordered.splice(idx, 0, item);
+  });
+
+  ordered.forEach((item) => {
+    insertEditorCardRow({
+      front: item.front,
+      back: item.back,
+      meaning: item.meaning,
+      section: item.section
+    });
+  });
+
   closeCardFormatModal();
 });
 

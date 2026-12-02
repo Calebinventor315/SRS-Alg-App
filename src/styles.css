@@ -2205,9 +2205,23 @@ input[type="range"]::-moz-range-thumb {
   margin-top: 16px;
 }
 
-/* Card Formatting Modal */
+/* Card Formatting Modal (Big Full-Viewport Editor) */
 .format-modal-card {
-  max-width: 580px;
+  width: min(1160px, 95vw);
+  max-width: none;
+  height: 90vh;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.format-modal-card .format-textarea {
+  flex: 1;
+  min-height: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  padding: 16px;
+  resize: none;
 }
 
 .format-help-box {
